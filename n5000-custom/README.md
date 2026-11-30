@@ -823,3 +823,13 @@ N5000              order 0   分组（展开）
   - 分类流量：限制行宽（数值不再飘到最右）、进度条加粗可见、字号统一
   - 网站/应用 Top10：名称 + 域名两行更紧凑，数值右对齐，新增白山云/作业帮/Azure 等映射合并
   - 流量统计：无数据时隐藏空图表与空日历（显示“本月暂无流量记录”），压缩卡片间距，日历月份按本地时间
+
+## PassWall 分流配置（GPT 走日本、其余走香港）
+
+- 订阅分组：oost1（https://sub.boost1.shop/d/...，37 个 anytls 节点）
+- 分流节点：GPT走日本-其余香港（Xray _shunt）
+  - AIGC 规则 → 日本节点（openai.com / chatgpt.com / chat.com / oaistatic.com / oaiusercontent.com / sora.com 等）
+  - 默认节点 → 香港节点
+- 已安装 Geo 规则文件：/usr/share/v2ray/geosite.dat、geoip.dat（支持 geosite 分流规则）
+- 订阅自动更新：/usr/sbin/n5000-subupdate，cron 每天 04:30（包装脚本，避免被 PassWall 清理）
+- 协议：TCP 中国列表直连、其余走代理；UDP 不代理
