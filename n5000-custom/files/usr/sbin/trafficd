@@ -29,9 +29,11 @@ fetch_cur() {
 
 month_file() { echo "$DATA_DIR/$(date +%Y-%m).json"; }
 
+valid_json() { jq -e . "$1" >/dev/null 2>&1; }
+
 ensure_month() {
 	mf=$(month_file)
-	if [ ! -f "$mf" ]; then
+	if [ ! -f "$mf" ] || ! valid_json "$mf"; then
 		printf '{"month":"%s","rx":0,"tx":0,"days":{}}' "$(date +%Y-%m)" > "$mf.tmp"
 		mv -f "$mf.tmp" "$mf"
 	fi
@@ -40,7 +42,9 @@ ensure_month() {
 flush_month() {
 	mf=$(month_file)
 	[ -f "$RUN_DIR/month.json" ] || return 0
+	valid_json "$RUN_DIR/month.json" || return 0
 	cp -f "$RUN_DIR/month.json" "$mf.tmp" 2>/dev/null || return 0
+	valid_json "$mf.tmp" || { rm -f "$mf.tmp"; return 0; }
 	mv -f "$mf.tmp" "$mf"
 	# 只保留最近 12 个月
 	ls -1 "$DATA_DIR"/*.json 2>/dev/null | sort | head -n -12 | while read -r old; do rm -f "$old"; done
@@ -48,7 +52,9 @@ flush_month() {
 
 # 初始化/加载当月运行态
 ensure_month
-[ -f "$RUN_DIR/month.json" ] || cp -f "$(month_file)" "$RUN_DIR/month.json" 2>/dev/null
+if [ ! -f "$RUN_DIR/month.json" ] || ! valid_json "$RUN_DIR/month.json"; then
+	cp -f "$(month_file)" "$RUN_DIR/month.json" 2>/dev/null || printf '{"month":"%s","rx":0,"tx":0,"days":{}}' "$(date +%Y-%m)" > "$RUN_DIR/month.json"
+fi
 
 PREV=""
 rxp=0; txp=0; have_prev=0
@@ -58,6 +64,12 @@ while true; do
 	now=$(date +%s)
 	day=$(date +%F)
 	month=$(date +%Y-%m)
+	# 自愈：运行时文件损坏则重建
+	if ! valid_json "$RUN_DIR/month.json"; then
+		cp -f "$(month_file)" "$RUN_DIR/month.json" 2>/dev/null || printf '{"month":"%s","rx":0,"tx":0,"days":{}}' "$(date +%Y-%m)" > "$RUN_DIR/month.json"
+		PREV=""; have_prev=0
+	fi
+
 	# 跨月：切换月度文件
 	if [ "$month" != "$(jq -r '.month // ""' "$RUN_DIR/month.json" 2>/dev/null)" ]; then
 		flush_month
@@ -90,7 +102,7 @@ while true; do
 			| .days[$day].rx += $drx | .days[$day].tx += $dtx
 			| .days[$day].cats = ((.days[$day].cats // {}) | reduce ($dc | to_entries[]) as $e (.; .[$e.key] = ((.[$e.key] // 0) + $e.value)))
 			| .days[$day].sites = ((.days[$day].sites // {}) | reduce ($ds | to_entries[]) as $e (.; .[$e.key] = ((.[$e.key] // 0) + $e.value)))
-			' > "$tmp" 2>/dev/null && mv -f "$tmp" "$RUN_DIR/month.json" || rm -f "$tmp"
+			' > "$tmp" 2>/dev/null && valid_json "$tmp" && mv -f "$tmp" "$RUN_DIR/month.json" || rm -f "$tmp"
 	fi
 
 	PREV="$cur"
