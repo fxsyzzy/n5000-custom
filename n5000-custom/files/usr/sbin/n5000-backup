@@ -24,7 +24,7 @@ do_backup() {
 	rm -rf "$TMP"; mkdir -p "$TMP/root"
 	# 配置与自定义文件
 	tar -czf "$TMP/payload.tar.gz" \
-		/etc/config /etc/collectd.conf /etc/dnscrypt-proxy2 \
+		/etc/config /etc/collectd.conf /etc/dnscrypt-proxy2 /etc/traffic \
 		/etc/crontabs /etc/uci-defaults /etc/sysctl.d \
 		/etc/fw_env.config /www/cgi-bin /usr/sbin/n5000-* 2>/dev/null
 	apk list --installed 2>/dev/null > "$TMP/packages.txt"
