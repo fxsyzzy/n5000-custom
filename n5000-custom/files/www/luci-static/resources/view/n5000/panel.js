@@ -56,6 +56,7 @@ var NPCSS = [
 	'html[data-argon-mode="light"] .np-hero-stat{background:rgba(255,255,255,.55);border-color:rgba(30,91,140,.16)}',
 	'@media(max-width:640px){.np-hero-stats{grid-template-columns:repeat(2,1fr)}}',
 	'.np-side{display:flex;flex-direction:column;gap:10px}',
+	'.np-main-left{display:flex;flex-direction:column;gap:12px;min-width:0}',
 	'.np-card{padding:11px 14px}',
 	'.np-card .t{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.8}',
 	'.np-card .t b{font-size:20px;font-weight:700;opacity:1}',
@@ -206,10 +207,8 @@ return view.extend({
 			])
 		]);
 
-		var side = E('div', { 'class': 'np-side' }, [
-			card('np-cpu', 'CPU 占用'),
-			card('np-mem', '内存占用'),
-			card('np-tf', '存储占用'),
+		/* 左侧补充卡片：网络 / 服务 / 活跃应用（与 Hero 同列，填满留白） */
+		var leftExtra = E('div', { 'class': 'np-side' }, [
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['网络']), E('span', { 'class': 'np-badge', 'id': 'np-wanstate' }, ['--'])]),
 				E('div', { 'class': 's', 'id': 'np-wan' }, [' ']),
@@ -222,7 +221,14 @@ return view.extend({
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['活跃应用 TOP5']), E('span', { 'class': 'np-badge', 'id': 'np-apps-total' }, ['--'])]),
 				E('div', { 'class': 'np-apps', 'id': 'np-apps' }, [])
-			]),
+			])
+		]);
+
+		/* 右侧：资源卡 + 流量日历 */
+		var side = E('div', { 'class': 'np-side' }, [
+			card('np-cpu', 'CPU 占用'),
+			card('np-mem', '内存占用'),
+			card('np-tf', '存储占用'),
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['流量日历']), E('span', { 'style': 'display:flex;gap:6px;align-items:center' }, [E('span', { 'class': 'np-badge', 'id': 'np-cal-month' }, ['--']), E('span', { 'class': 'np-badge', 'id': 'np-cal-sum' }, ['--'])])]),
 				E('div', { 'class': 'np-mini-cal', 'id': 'np-cal' }, [' ']),
@@ -317,7 +323,7 @@ return view.extend({
 					E('span', { 'class': 'np-chip' }, [E('span', { 'class': 'dot', 'id': 'np-wandot' }), E('span', { 'class': 'k' }, ['WAN']), E('b', { 'id': 'np-chip-wan' }, ['--'])])
 				])
 			]),
-			E('div', { 'class': 'np-main' }, [hero, side]),
+			E('div', { 'class': 'np-main' }, [E('div', { 'class': 'np-main-left' }, [hero, leftExtra]), side]),
 			E('div', { 'class': 'np-panel np-bottom' }, [stats, actions]),
 			E('div', { 'class': 'np-panel np-bottom' }, [
 				E('div', { 'class': 't', 'style': 'font-size:13px;margin-bottom:6px' }, [E('span', {}, ['更多信息'])]),
