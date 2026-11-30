@@ -167,7 +167,7 @@ return view.extend({
 	renderInner: function(data) {
 		var self = this;
 		var d = data[0] || {}, af = data[1] || {}, tr = data[2] || {};
-		var samples = [], prev = null;
+		var samples = [], ratePrev = null;
 
 		function url(p) { return (typeof L !== 'undefined' && L.url) ? L.url(p) : '/cgi-bin/luci/' + p; }
 
@@ -505,20 +505,7 @@ return view.extend({
 				if (!arr.length) box.appendChild(E('div', { 'class': 's' }, ['暂无数据']));
 			}
 
-			/* 速率 */
-			var down = 0, up = 0;
-			if (prev && d2.ts > prev.ts) {
-				var dt = d2.ts - prev.ts;
-				down = Math.max(0, (d2.wan_rx - prev.rx) * 8 / dt / 1e6);
-				up = Math.max(0, (d2.wan_tx - prev.tx) * 8 / dt / 1e6);
-			}
-			var hadPrev = !!prev;
-			prev = { ts: d2.ts, rx: d2.wan_rx, tx: d2.wan_tx };
-			document.getElementById('np-down').textContent = hadPrev ? down.toFixed(2) : '—';
-			document.getElementById('np-up').textContent = hadPrev ? up.toFixed(2) : '—';
-			samples.push({ down: down, up: up });
-			if (samples.length > 60) samples.shift();
-			drawSpark();
+			/* 实时速率由 /cgi-bin/rate 独立采样（不受 rstatus 60 秒缓存影响） */
 
 			/* 更多信息 */
 			var modeNames = { high: '高速运行', low: '低速运行', entertainment: '娱乐模式', game: '游戏模式' };
@@ -545,21 +532,46 @@ return view.extend({
 			calPaint();
 		}
 
+		/* 实时速率：独立接口读取网卡计数器 */
+		var paintRate = function(rt) {
+			if (!rt || !rt.ts) return;
+			var down = 0, up = 0, had = !!ratePrev;
+			if (ratePrev && rt.ts > ratePrev.ts) {
+				var dt = rt.ts - ratePrev.ts;
+				if (dt > 0) {
+					down = Math.max(0, (rt.rx - ratePrev.rx) * 8 / dt / 1e6);
+					up = Math.max(0, (rt.tx - ratePrev.tx) * 8 / dt / 1e6);
+				}
+			}
+			ratePrev = { ts: rt.ts, rx: rt.rx, tx: rt.tx };
+			var ed = document.getElementById('np-down'), eu = document.getElementById('np-up');
+			if (ed) ed.textContent = had ? down.toFixed(2) : '—';
+			if (eu) eu.textContent = had ? up.toFixed(2) : '—';
+			if (had) {
+				samples.push({ down: down, up: up });
+				if (samples.length > 60) samples.shift();
+				drawSpark();
+			}
+		};
+		var fetchRate = function() {
+			return fetch('/cgi-bin/rate?t=' + Date.now(), { cache: 'no-store' })
+				.then(function(r) { return r.json(); }).catch(function() { return null; });
+		};
+		fetchRate().then(function(rt) { paintRate(rt); });
 		setTimeout(function() { paint(d, af); }, 100);
-		/* 2.5 秒后再取一次状态，尽快算出实时速率（不需要等 10 秒轮询） */
-		setTimeout(function() {
-			fetch('/cgi-bin/rstatus?t=' + Date.now(), { cache: 'no-store' })
-				.then(function(r) { return r.json(); })
-				.then(function(d2) { if (d2) paint(d2, af); })
-				.catch(function() {});
-		}, 2500);
+		setTimeout(function() { fetchRate().then(function(rt) { paintRate(rt); }); }, 2500);
 
 		poll.add(function() {
 			return Promise.all([
 				fetch('/cgi-bin/rstatus?t=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
 				fetch('/cgi-bin/appfilter?action=state', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
-				fetch('/cgi-bin/traffic?action=summary', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; })
-			]).then(function(res) { if (res[2]) tr = res[2]; paint(res[0] || d, res[1] || af); });
+				fetch('/cgi-bin/traffic?action=summary', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
+				fetchRate()
+			]).then(function(res) {
+				if (res[2]) tr = res[2];
+				paint(res[0] || d, res[1] || af);
+				paintRate(res[3]);
+			});
 		}, 10);
 
 		return root;
