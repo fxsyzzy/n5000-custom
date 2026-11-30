@@ -85,7 +85,12 @@ function dbSiteName(d) {
 		['adobe', 'Adobe'], ['spotify', 'Spotify'], ['netflix', 'Netflix'], ['telegram', 'Telegram'],
 		['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['instagram', 'Instagram'],
 		['reddit', 'Reddit'], ['wikipedia', '维基百科'], ['openwrt', 'OpenWrt'], ['speedtest', '测速'],
-		['xiaomi', '小米'], ['amap', '高德地图'], ['autonavi', '高德地图']
+		['xiaomi', '小米'], ['amap', '高德地图'], ['autonavi', '高德地图'],
+		['zuoyebang', '作业帮'], ['daxuesoutijiang', '作业帮'],
+		['gshifen', '白山云 CDN'], ['baishangeek', '白山云 CDN'],
+		['trafficmanager', 'Azure'], ['azure', 'Azure'], ['windowsupdate', 'Windows 更新'],
+		['cloudfront', 'AWS CloudFront'], ['amazonaws', 'AWS'], ['googleusercontent', '谷歌'],
+		['gstatic', '谷歌'], ['ggpht', '谷歌'], ['googleapis', '谷歌']
 	];
 	for (var i = 0; i < rules.length; i++) {
 		if (d.indexOf(rules[i][0]) !== -1) return { n: rules[i][1], h: d };
@@ -143,20 +148,20 @@ var DBCSS = [
 	'.db-big.sm{font-size:20px}',
 	'.db-note{font-size:11.5px;opacity:.6;margin-top:2px;line-height:1.4}',
 	'.db-chart{padding:12px 16px}',
-	'.db-chart canvas{width:100%;height:110px;display:block}',
+	'.db-chart canvas{width:100%;height:96px;display:block}',
 	'.db-bar{height:5px;border-radius:3px;background:rgba(127,127,127,.22);overflow:hidden;margin-top:6px}',
 	'.db-bar>i{display:block;height:100%;border-radius:3px;background:var(--primary,#48A9C5)}',
 	'.db-ok{color:#35c48a}.db-warn{color:#e6a23c}.db-bad{color:#e05a5a}',
 	'.db-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
-	'.db-row{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-bottom:8px}',
-	'.db-row .nm{width:110px;flex:0 0 auto;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-	'.db-row .bar{flex:1;margin:0}',
-	'.db-row .vl{width:90px;text-align:right;font-variant-numeric:tabular-nums}',
+	'.db-row{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-bottom:8px;min-height:24px}',
+	'.db-row .nm{width:132px;flex:0 0 auto;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+	'.db-row .bar{flex:1;max-width:520px;margin:0;height:7px;border-radius:4px;background:rgba(127,127,127,.22);overflow:hidden}',
+	'.db-row .vl{width:104px;flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;opacity:.85}',
 	'.db-row.two .nm{width:160px}',
 	'.db-row .n{display:block;font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 	'.db-row .h{display:block;font-size:10.5px;opacity:.5;line-height:1.2;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 	'.db-row.two{margin-bottom:10px;align-items:center}',
-	'.db-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:20px 0 10px}',
+	'.db-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 0 8px}',
 	'.db-sec h3{margin:0}',
 	'.db-sec .sub{font-size:11.5px;opacity:.55}',
 	'.db-cols .cbi-section{margin-top:0}',
@@ -169,13 +174,13 @@ var DBCSS = [
 	'.db-cal-btn:hover{background:rgba(127,127,127,.12)}',
 	'.db-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}',
 	'.db-cal .wd{font-size:10.5px;opacity:.55;text-align:center;padding:2px 0;letter-spacing:.05em}',
-	'.db-cal .empty{min-height:54px}',
-	'.db-cal .day{min-height:54px;border:1px solid rgba(127,127,127,.18);border-radius:3px;padding:4px 6px;font-size:11px;line-height:1.3;cursor:pointer;position:relative;overflow:hidden}',
+	'.db-cal .empty{min-height:46px}',
+	'.db-cal .day{min-height:46px;border:1px solid rgba(127,127,127,.18);border-radius:3px;padding:4px 6px;font-size:11px;line-height:1.3;cursor:pointer;position:relative;overflow:hidden}',
 	'.db-cal .day:hover{border-color:rgba(127,127,127,.5)}',
 	'.db-cal .day.today{outline:1px solid var(--primary,#48A9C5)}',
 	'.db-cal .day.sel{border-color:var(--primary,#48A9C5);box-shadow:0 0 0 1px var(--primary,#48A9C5) inset}',
 	'.db-cal .day .d{font-weight:600;font-size:11.5px;opacity:.85}',
-	'.db-cal .day .v{font-size:9.5px;opacity:.65;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+	'.db-cal .day .v{font-size:9px;opacity:.65;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 	'.db-cal-title{font-size:14px;font-weight:700;letter-spacing:.02em}',
 	'.db-cal .day .tag{position:absolute;top:2px;right:3px;font-size:8px;line-height:1;opacity:.85;font-style:normal}',
 	'.db-cal .day.today{font-weight:700}',
@@ -186,6 +191,8 @@ var DBCSS = [
 	'.db-seg{display:flex;gap:4px;background:rgba(127,127,127,.14);border-radius:10px;padding:3px}',
 	'.db-segbtn{border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;padding:5px 16px;border-radius:8px;cursor:pointer;opacity:.72}',
 	'.db-segbtn.on{background:var(--primary,#48A9C5);color:#04121a;font-weight:600;opacity:1}',
+	'.db-row .bar>i{display:block;height:100%;border-radius:4px;background:var(--primary,#111111);min-width:2px}',
+	'.db-cols .db-row{max-width:760px}',
 	'.db-traffic .db-row .bar{flex:1}',
 ].join('\n');
 
@@ -260,7 +267,7 @@ return view.extend({
 					E('div', {}, [E('h4', { 'style': 'margin:4px 0 8px' }, ['流量用在哪（分类）']), E('div', { 'id': 'db-tcats' }, [' '])]),
 					E('div', {}, [E('h4', { 'style': 'margin:4px 0 8px' }, ['流量用在哪（网站/应用 Top 10）']), E('div', { 'id': 'db-tsites' }, [' '])])
 				]),
-				E('div', { 'class': 'db-note', 'style': 'margin-top:12px' }, ['近 30 天每日流量']),
+				E('div', { 'class': 'db-note', 'id': 'db-30note', 'style': 'margin-top:12px' }, ['近 30 天每日流量']),
 				E('canvas', { 'id': 'db-days', 'style': 'width:100%;height:120px;display:block' }),
 				E('div', { 'class': 'db-sec' }, [E('h3', {}, ['流量日历']), E('span', { 'class': 'sub' }, ['点击日期查看当日流量'])]),
 				E('div', { 'class': 'cbi-section' }, [
@@ -451,12 +458,18 @@ return view.extend({
 			var maxTs = aggT.length ? aggT[0].bytes : 1;
 			aggT.slice(0, 20).forEach(function(it) { sl.appendChild(dbSiteRowAgg(it, maxTs)); });
 
+			var hasDays = (tdata.days || []).length > 0;
+			var n30 = document.getElementById('db-30note');
+			if (n30) n30.style.display = hasDays ? '' : 'none';
+			var c30 = document.getElementById('db-days');
+			if (c30) c30.style.display = hasDays ? '' : 'none';
 			drawDays((tdata.days || []).slice(-30));
 			self.paintCalendar(tdata.days || []);
 		};
 
 		/* ---------- 流量日历 ---------- */
-		self.calMonth = self.calMonth || (new Date()).toISOString().slice(0, 7);
+		var _now = new Date();
+		self.calMonth = self.calMonth || (_now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0'));
 		self.calSel = self.calSel || null;
 		self.calData = self.calData || [];
 
@@ -487,10 +500,21 @@ return view.extend({
 				var rec = map[key];
 				if (rec) { maxV = Math.max(maxV, rec.total || 0); sum.rx += rec.rx || 0; sum.tx += rec.tx || 0; sum.total += rec.total || 0; sum.n += 1; }
 			}
+			var monTitle0 = document.getElementById('db-cal-title');
+			if (monTitle0) monTitle0.textContent = y + ' 年 ' + mo + ' 月';
+			var sumEl0 = document.getElementById('db-cal-sum');
+			var detEl0 = document.getElementById('db-cal-detail');
+			if (sum.n === 0) {
+				el.innerHTML = '<div style="padding:16px 6px;font-size:12.5px;opacity:.6">本月暂无流量记录</div>';
+				if (sumEl0) sumEl0.textContent = '暂无数据';
+				if (detEl0) detEl0.innerHTML = '今天 <b>' + today + '</b> · ' + y + '年' + mo + '月暂无流量记录';
+				return;
+			}
 			var html = '';
 			['一', '二', '三', '四', '五', '六', '日'].forEach(function(w) { html += '<div class="wd">周' + w + '</div>'; });
 			for (var i = 0; i < startWd; i++) html += '<div class="empty"></div>';
-			var today = new Date().toISOString().slice(0, 10);
+			var _td = new Date();
+			var today = _td.getFullYear() + '-' + String(_td.getMonth() + 1).padStart(2, '0') + '-' + String(_td.getDate()).padStart(2, '0');
 			for (var d2 = 1; d2 <= daysInMonth; d2++) {
 				var key2 = month + '-' + String(d2).padStart(2, '0');
 				var rec2 = map[key2];
