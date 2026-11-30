@@ -840,3 +840,11 @@ N5000              order 0   分组（展开）
 - 接口：/cgi-bin/shutdown?action=shutdown（dry=1 仅测试不关机）
 - 逻辑：先 sync 落盘，再延迟 2 秒执行 poweroff，避免直接拔电损坏 f2fs
 - 注意：无硬件电源控制，关机后需重新插电才能开机
+
+## 流量历史保留（一年 + 升级保留）
+
+- /etc/traffic/*.json 按月份保存，trafficd 只保留最近 **12 个月**（一年）
+- 仪表盘日历支持按月翻看历史；traffic CGI 读取最近 12 个月
+- **系统升级保留**：已加入 /etc/sysupgrade.conf 和 /lib/upgrade/keep.d/n5000-traffic
+  - 刷 sysupgrade 勾选「保留配置」即可保留全部流量历史
+  - 不保留配置（恢复出厂）时会清空，可用 /root/backups 加密备份恢复
