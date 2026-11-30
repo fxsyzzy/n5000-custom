@@ -570,19 +570,39 @@ return view.extend({
 			if (!list.length) { ctx.fillText('暂无历史数据', 8, h - 8); return; }
 			var max = 1;
 			list.forEach(function(x) { max = Math.max(max, x.total || 0); });
-			var n = list.length, gap = 4;
-			var bw = Math.max(1, (w - gap * (n - 1)) / n);
+			var n = list.length, gap = 6;
+			var bw = Math.min(26, Math.max(1, (w - gap * (n - 1)) / n));
+			var totalW = bw * n + gap * (n - 1);
+			var startX = Math.max(0, (w - totalW) / 2);
+			/* 基线 */
+			ctx.fillStyle = dbIsLight() ? 'rgba(17,17,17,.14)' : 'rgba(255,255,255,.14)';
+			ctx.fillRect(0, h - 13, w, 1);
 			list.forEach(function(x, i) {
-				var bh = Math.max(1, (x.total || 0) / max * (h - 20));
-				var xx = i * (bw + gap);
+				var bh = Math.max(2, (x.total || 0) / max * (h - 26));
+				var xx = startX + i * (bw + gap);
 				ctx.fillStyle = dbIsLight() ? ((i === n - 1) ? '#111111' : 'rgba(17,17,17,.35)') : ((i === n - 1) ? '#F5F5F5' : 'rgba(255,255,255,.35)');
-				ctx.fillRect(xx, h - bh - 2, bw, bh);
+				ctx.fillRect(xx, h - 13 - bh, bw, bh);
+				/* 数据少时在柱子上标数值 */
+				if (n <= 8 && x.total > 0) {
+					ctx.fillStyle = dbIsLight() ? 'rgba(17,17,17,.65)' : 'rgba(255,255,255,.65)';
+					ctx.font = '9px sans-serif';
+					var vt = dbFmt(x.total);
+					var vw = ctx.measureText(vt).width;
+					ctx.fillText(vt, xx + bw / 2 - vw / 2, h - 18 - bh);
+				}
 			});
+			ctx.font = '10px sans-serif';
 			ctx.fillStyle = dbIsLight() ? 'rgba(17,17,17,.55)' : 'rgba(255,255,255,.55)';
-			ctx.fillText(list[0].date, 0, h - 4);
-			var lastTxt = list[list.length - 1].date;
+			ctx.fillText(list[0].date.slice(5), 0, h - 3);
+			var lastTxt = list[list.length - 1].date.slice(5);
 			var tw = ctx.measureText(lastTxt).width;
-			ctx.fillText(lastTxt, w - tw, h - 4);
+			ctx.fillText(lastTxt, w - tw, h - 3);
+			if (n === 1) {
+				var tip = '从今天开始记录，明天起显示每日趋势';
+				var tw2 = ctx.measureText(tip).width;
+				ctx.fillStyle = dbIsLight() ? 'rgba(17,17,17,.45)' : 'rgba(255,255,255,.45)';
+				ctx.fillText(tip, (w - tw2) / 2, h - 3);
+			}
 		};
 
 		setTimeout(function() { paint(); self.paintTraffic(tr); }, 100);
