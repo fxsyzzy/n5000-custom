@@ -5,6 +5,9 @@ export PATH
 
 DATA_DIR=/etc/traffic
 send_json() { printf 'Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n'; }
+empty_json() {
+	jq -n --arg d "$(date +%F)" --arg m "$(date +%Y-%m)" '{code:0,today:{date:$d,rx:0,tx:0,total:0,cats:[],sites:[]},month:{month:$m,rx:0,tx:0,total:0,days:0,cats:[],sites:[]},days:[]}'
+}
 read_body() { len="${CONTENT_LENGTH:-0}"; [ "$len" -gt 0 ] 2>/dev/null && head -c "$len"; }
 parse_qs() { printf '%s' "$QUERY_STRING" | tr '&' '\n' | sed -n "s/^$1=//p" | head -n1; }
 
@@ -21,11 +24,19 @@ gen_summary() {
 	elif [ -f "$DATA_DIR/$MONTH.json" ]; then
 		FILES="$FILES $DATA_DIR/$MONTH.json"
 	fi
+	# 过滤损坏/无效的 JSON 文件
+	VALID=""
+	for _f in $FILES; do
+		[ -f "$_f" ] || continue
+		jq -e . "$_f" >/dev/null 2>&1 || continue
+		VALID="$VALID $_f"
+	done
+	FILES=$VALID
 	if [ -z "$FILES" ]; then
-		jq -n --arg d "$TODAY" --arg m "$MONTH" '{code:0,today:{date:$d,rx:0,tx:0,total:0,cats:[],sites:[]},month:{month:$m,rx:0,tx:0,total:0,days:0,cats:[],sites:[]},days:[]}'
+		empty_json
 		exit 0
 	fi
-	jq -s --arg day "$TODAY" --arg month "$MONTH" '
+	BODY=$(jq -s --arg day "$TODAY" --arg month "$MONTH" '
 		reduce .[] as $m ({rx:0,tx:0,days:{}};
 			.rx += ($m.rx // 0) |
 			.tx += ($m.tx // 0) |
@@ -55,7 +66,9 @@ gen_summary() {
 			},
 			days: ($all.days | to_entries | map({date: .key, rx: (.value.rx // 0), tx: (.value.tx // 0), total: ((.value.rx // 0) + (.value.tx // 0))}) | sort_by(.date) | .[-420:])
 		}
-	' $FILES
+	' $FILES) || BODY=""
+	[ -z "$BODY" ] && { empty_json; exit 0; }
+	printf '%s\n' "$BODY"
 }
 
 case "$ACTION" in
