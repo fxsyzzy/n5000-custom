@@ -253,7 +253,24 @@ return view.extend({
 			E('a', { 'class': 'np-act', 'href': url('admin/n5000/gameaccel') }, [E('span', { 'class': 'i' }, ['🎮']), E('span', {}, ['游戏加速'])]),
 			E('a', { 'class': 'np-act', 'href': url('admin/status/overview') }, [E('span', { 'class': 'i' }, ['🗂']), E('span', {}, ['系统概览'])]),
 			E('a', { 'class': 'np-act', 'href': url('admin/system/reboot') }, [E('span', { 'class': 'i' }, ['⟳']), E('span', {}, ['重启设备'])]),
-			E('a', { 'class': 'np-act', 'href': url('admin/system/admin') }, [E('span', { 'class': 'i' }, ['⚙']), E('span', {}, ['系统设置'])])
+			E('a', { 'class': 'np-act', 'href': url('admin/system/admin') }, [E('span', { 'class': 'i' }, ['⚙']), E('span', {}, ['系统设置'])]),
+			E('a', {
+				'class': 'np-act', 'href': 'javascript:;', 'id': 'np-act-poweroff', 'style': 'cursor:pointer',
+				click: function(ev) {
+					ev.preventDefault();
+					if (!confirm('确定要关闭 N5000 吗？\n\n会先安全落盘再关机，关机后需要重新插电才能开机。')) return;
+					var ov = document.createElement('div');
+					ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);' +
+						'display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;' +
+						'color:#fff;font-size:18px;text-align:center;padding:20px';
+					ov.innerHTML = '<div style="font-size:34px">⏻</div><div>正在安全关机…</div>' +
+						'<div style="font-size:13px;opacity:.75">数据保存中，约 10 秒后关闭。<br>关机后设备需要重新插电才能开机。</div>';
+					document.body.appendChild(ov);
+					fetch('/cgi-bin/shutdown?action=shutdown&t=' + Date.now(), { cache: 'no-store' })
+						.then(function(r) { return r.json(); })
+						.catch(function() {});
+				}
+			}, [E('span', { 'class': 'i' }, ['⏻']), E('span', {}, ['关机'])])
 		]);
 
 		var moreItems = [
