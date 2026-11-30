@@ -833,3 +833,10 @@ N5000              order 0   分组（展开）
 - 已安装 Geo 规则文件：/usr/share/v2ray/geosite.dat、geoip.dat（支持 geosite 分流规则）
 - 订阅自动更新：/usr/sbin/n5000-subupdate，cron 每天 04:30（包装脚本，避免被 PassWall 清理）
 - 协议：TCP 中国列表直连、其余走代理；UDP 不代理
+
+## 安全关机模块
+
+- 面板底部动作栏新增 **⏻ 关机** 按钮（先确认弹窗）
+- 接口：/cgi-bin/shutdown?action=shutdown（dry=1 仅测试不关机）
+- 逻辑：先 sync 落盘，再延迟 2 秒执行 poweroff，避免直接拔电损坏 f2fs
+- 注意：无硬件电源控制，关机后需重新插电才能开机
