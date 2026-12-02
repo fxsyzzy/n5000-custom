@@ -51,7 +51,7 @@ canvas#gl{display:block;width:100%;height:100%}
 <div id="app">
   <canvas id="gl"></canvas>
 <div id="errbar" style="display:none;position:absolute;left:0;right:0;top:0;z-index:99;background:#b71c1c;color:#fff;font:12px/1.6 sans-serif;padding:8px 12px;white-space:pre-wrap"></div>
-  <div id="top"><b>FORMULA 3D</b><span id="conn" style="opacity:.7">未连接</span><span class="sp"></span><button id="camBtn">视角 C</button><button id="restart">重开 R</button></div>
+  <div id="top"><b>FORMULA 3D</b><span id="conn" style="opacity:.7">未连接</span><span class="sp"></span><button id="sndBtn">声音</button><button id="camBtn">视角 C</button><button id="restart">重开 R</button></div>
   <div id="hud"><div id="speed">0<small> km/h</small></div><div class="lines" id="lines"></div></div>
   <div id="board"></div>
   <div id="count"></div>
@@ -502,7 +502,7 @@ function buildGrandstand(x, z, rotY, len) {
 /* ================= 赛车模型 ================= */
 function createCar(bodyColor, accentColor) {
 	const g = new THREE.Group();
-	const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.32, metalness: 0.55 });
+	const bodyMat = new THREE.MeshPhysicalMaterial({ color: bodyColor, roughness: 0.2, metalness: 0.62, clearcoat: 1.0, clearcoatRoughness: 0.1 });
 	const darkMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.55, metalness: 0.3 });
 	const tireMat = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.95 });
 	const rimMat = new THREE.MeshStandardMaterial({ color: 0xb9c2d0, roughness: 0.3, metalness: 0.9 });
@@ -541,6 +541,15 @@ function createCar(bodyColor, accentColor) {
 		const ep = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.55), accentMat);
 		ep.position.set(x, 1.02, -1.92); g.add(ep);
 	});
+	const brakeLights = [];
+	[-0.52, 0.52].forEach(bx => {
+		const bl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.06),
+			new THREE.MeshStandardMaterial({ color: 0x2a0000, emissive: 0xff1a1a, emissiveIntensity: 0.25, roughness: 0.4 }));
+		bl.position.set(bx, 0.8, -1.95);
+		g.add(bl);
+		brakeLights.push(bl);
+	});
+	g.userData.brakeLights = brakeLights;
 	const rws = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), darkMat);
 	rws.position.set(0, 0.72, -1.9); g.add(rws);
 	// 轮胎
@@ -659,7 +668,8 @@ function updatePhysics(dt) {
 	if (keys.ArrowLeft || keys.KeyA || touch.left) st -= 1;
 	if (keys.ArrowRight || keys.KeyD || touch.right) st += 1;
 
-	state.steer += (st - state.steer) * Math.min(1, dt * 14);
+	state.steer += (st - state.steer) * Math.min(1, dt * 6.5);
+	if (st === 0) state.steer *= (1 - Math.min(1, dt * 3.0));
 
 	const speedAbs = Math.abs(state.speed);
 	if (thr) state.speed += 32 * dt * (1 - Math.pow(speedAbs / MAX_SPEED, 2.2));
@@ -669,8 +679,8 @@ function updatePhysics(dt) {
 
 	// 转向（注意：相机在车后，右手方向对应世界 -X，所以这里取负）
 	const vNorm = Math.min(1, speedAbs / MAX_SPEED);
-	const grip = 1 - 0.55 * Math.pow(vNorm, 1.6);
-	const turn = state.steer * 3.0 * Math.min(1, speedAbs / 6) * grip;
+	const grip = 1 - 0.5 * Math.pow(vNorm, 1.4);
+	const turn = state.steer * 1.9 * Math.min(1, speedAbs / 7) * grip;
 	state.heading -= turn * dt * (state.speed < 0 ? -1 : 1);
 	// 高速打方向轻微刮蹭减速
 	state.speed *= (1 - Math.abs(state.steer) * vNorm * 0.35 * dt);
@@ -727,8 +737,14 @@ function updatePhysics(dt) {
 			if (i < 2) w.rotation.y = state.steer * 0.38;
 		});
 	}
-	// 侧倾
-	myMesh.rotation.z = -state.steer * Math.min(1, speedAbs / 40) * 0.045;
+	// 侧倾 + 俯仰 + 刹车灯
+	myMesh.rotation.z = -state.steer * Math.min(1, speedAbs / 40) * 0.05;
+	const targetPitch = (brk && state.speed > 1) ? 0.035 : (thr ? -0.012 : 0);
+	myMesh.rotation.x += (targetPitch - myMesh.rotation.x) * Math.min(1, dt * 6);
+	const brakeOn = (brk && state.speed > 0.5) ? 2.4 : 0.25;
+	(myMesh.userData.brakeLights || []).forEach(b => {
+		b.material.emissiveIntensity += (brakeOn - b.material.emissiveIntensity) * Math.min(1, dt * 10);
+	});
 }
 
 /* ================= 相机 ================= */
@@ -739,15 +755,15 @@ function updateCamera(dt) {
 	if (!myCar) return;
 	const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
 	const speedAbs = Math.abs(state.speed);
-	const fov = 66 + speedAbs * 0.16;
-	camera.fov += (fov - camera.fov) * Math.min(1, dt * 3);
+	const fov = 60 + speedAbs * 0.10;
+	camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
 	camera.updateProjectionMatrix();
 	if (camMode === 'chase') {
-		const back = 9.5 + speedAbs * 0.03;
-		camPos.set(state.pos.x - fx * back, 3.6 + speedAbs * 0.008, state.pos.z - fz * back);
-		camTarget.set(state.pos.x + fx * 7, 1.4, state.pos.z + fz * 7);
+		const back = 6.4 + speedAbs * 0.018;
+		camPos.set(state.pos.x - fx * back, 2.55 + speedAbs * 0.006, state.pos.z - fz * back);
+		camTarget.set(state.pos.x + fx * 9.5, 1.15, state.pos.z + fz * 9.5);
 	} else {
-		camPos.set(state.pos.x + fx * 0.35, 1.35, state.pos.z + fz * 0.35);
+		camPos.set(state.pos.x + fx * 0.3, 1.18, state.pos.z + fz * 0.3);
 		camTarget.set(state.pos.x + fx * 22, 1.15, state.pos.z + fz * 22);
 	}
 	const k = camInitialized ? Math.min(1, dt * (camMode === 'chase' ? 7 : 18)) : 1;
@@ -819,6 +835,7 @@ function loop(now) {
 	updatePhysics(dt);
 	updateRemotes(dt);
 	updateCamera(dt);
+	updateAudio();
 	updateHUD();
 	renderer.render(scene, camera);
 	requestAnimationFrame(loop);
@@ -883,6 +900,38 @@ function drawMinimap() {
 	}
 }
 
+/* ================= 引擎声 ================= */
+let audioCtx = null, engOsc = null, engOsc2 = null, engFilter = null, engGain = null;
+let soundOn = true;
+function initAudio() {
+	if (audioCtx) return;
+	try {
+		audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+		engOsc = audioCtx.createOscillator(); engOsc.type = 'sawtooth';
+		engOsc2 = audioCtx.createOscillator(); engOsc2.type = 'square';
+		engFilter = audioCtx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 700;
+		engGain = audioCtx.createGain(); engGain.gain.value = 0;
+		engOsc.connect(engFilter); engOsc2.connect(engFilter);
+		engFilter.connect(engGain); engGain.connect(audioCtx.destination);
+		engOsc.start(); engOsc2.start();
+	} catch (e) { }
+}
+function updateAudio() {
+	if (!audioCtx || !myCar) return;
+	const v = Math.min(1, Math.abs(state.speed) / MAX_SPEED);
+	const rpm = 46 + v * 195;
+	const t = audioCtx.currentTime;
+	engOsc.frequency.setTargetAtTime(rpm, t, 0.04);
+	engOsc2.frequency.setTargetAtTime(rpm * 0.5 + 3, t, 0.04);
+	engFilter.frequency.setTargetAtTime(380 + v * 1900, t, 0.04);
+	engGain.gain.setTargetAtTime(soundOn ? (0.018 + v * 0.03) : 0, t, 0.12);
+}
+document.getElementById('sndBtn').addEventListener('click', function () {
+	soundOn = !soundOn;
+	this.textContent = soundOn ? '声音' : '静音';
+});
+window.addEventListener('pointerdown', function () { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }, { passive: true });
+
 /* ================= 大厅 ================= */
 let teamIdx = 0;
 (function buildColors() {
@@ -918,6 +967,7 @@ function join() {
 		.catch(() => { mySlot = 1; startGame(); });
 }
 function startGame() {
+	initAudio();
 	myCar = { lap: 0, prog: 0 };
 	myMesh = createCar(SLOT_COLORS[mySlot - 1], SLOT_ACCENTS[mySlot - 1]);
 	scene.add(myMesh);
