@@ -589,161 +589,213 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 /* ================= 赛车模型 ================= */
 function createCar(bodyColor, accentColor) {
 	const g = new THREE.Group();
-	const bodyMat = new THREE.MeshPhysicalMaterial({ color: bodyColor, roughness: 0.2, metalness: 0.62, clearcoat: 1.0, clearcoatRoughness: 0.1 });
-	const darkMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.55, metalness: 0.3 });
-	const tireMat = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.95 });
-	const rimMat = new THREE.MeshStandardMaterial({ color: 0xb9c2d0, roughness: 0.3, metalness: 0.9 });
-	const accentMat = new THREE.MeshStandardMaterial({ color: accentColor || 0xffffff, roughness: 0.4, metalness: 0.4 });
+	const bodyMat = new THREE.MeshPhysicalMaterial({ color: bodyColor, roughness: 0.18, metalness: 0.55, clearcoat: 1.0, clearcoatRoughness: 0.08 });
+	const carbon = new THREE.MeshPhysicalMaterial({ color: 0x16181d, roughness: 0.42, metalness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+	const tireMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.92 });
+	const rimMat = new THREE.MeshStandardMaterial({ color: 0xa9b3c2, roughness: 0.25, metalness: 0.95 });
+	const discMat = new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.7, metalness: 0.6 });
+	const accentMat = new THREE.MeshStandardMaterial({ color: accentColor || 0xf2f2f2, roughness: 0.3, metalness: 0.4 });
+	const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.3, metalness: 0.2 });
+	const helmetMat = new THREE.MeshStandardMaterial({ color: accentColor || 0xffffff, roughness: 0.2, metalness: 0.2 });
+	const redMat = new THREE.MeshStandardMaterial({ color: 0xff1a1a, emissive: 0x330000, emissiveIntensity: 0.4, roughness: 0.4 });
 
-	// 主车身
-	const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 3.0), bodyMat);
-	chassis.position.set(0, 0.52, -0.1);
-	g.add(chassis);
-	// 鼻锥
-	const nose = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 1.5), bodyMat);
-	nose.position.set(0, 0.44, 1.75);
+	function add(mesh, x, y, z, rx, ry, rz) {
+		mesh.position.set(x, y, z);
+		if (rx) mesh.rotation.x = rx;
+		if (ry) mesh.rotation.y = ry;
+		if (rz) mesh.rotation.z = rz;
+		g.add(mesh);
+		return mesh;
+	}
+
+	// ---------- 单体壳 ----------
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.34, 1.5), bodyMat), 0, 0.52, 0.55);
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.55), bodyMat), 0, 0.5, 1.42);
+	// ---------- 长鼻锥（锥形）----------
+	const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.26, 1.9, 14), bodyMat);
+	nose.rotation.x = Math.PI / 2;
+	nose.position.set(0, 0.46, 2.2);
 	g.add(nose);
-	// 侧箱
-	[-0.72, 0.72].forEach(x => {
-		const pod = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 1.7), bodyMat);
-		pod.position.set(x, 0.46, -0.35);
-		g.add(pod);
-	});
-	// 引擎盖
-	const cover = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 1.5, 10), bodyMat);
-	cover.rotation.x = Math.PI / 2;
-	cover.position.set(0, 0.7, -1.1);
-	g.add(cover);
-	// 前翼
-	const fw = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.07, 0.55), bodyMat);
-	fw.position.set(0, 0.2, 2.42); g.add(fw);
-	[-1.0, 1.0].forEach(x => {
-		const ep = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.6), accentMat);
-		ep.position.set(x, 0.3, 2.42); g.add(ep);
-	});
-	// 尾翼
-	const rw = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.5), bodyMat);
-	rw.position.set(0, 1.02, -1.92); g.add(rw);
+	// 鼻锥顶端
+	add(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.22, 4, 10), bodyMat), 0, 0.46, 3.16, Math.PI / 2);
+	// ---------- 前翼（三片 + 端板 + 支架）----------
+	const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.045, 0.52), carbon);
+	add(fwMain, 0, 0.16, 2.85);
+	const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.035, 0.3), carbon);
+	add(fwFlap, 0, 0.24, 2.62, -0.18);
+	const fwFlap2 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.03, 0.24), accentMat);
+	add(fwFlap2, 0, 0.3, 2.42, -0.26);
 	[-0.95, 0.95].forEach(x => {
-		const ep = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.55), accentMat);
-		ep.position.set(x, 1.02, -1.92); g.add(ep);
+		const ep = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.7), accentMat);
+		add(ep, x, 0.24, 2.8, 0, 0, 0);
+		const cascade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.3), carbon);
+		add(cascade, x * 0.92, 0.4, 2.55);
 	});
-	const brakeLights = [];
-	[-0.52, 0.52].forEach(bx => {
-		const bl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.06),
-			new THREE.MeshStandardMaterial({ color: 0x2a0000, emissive: 0xff1a1a, emissiveIntensity: 0.25, roughness: 0.4 }));
-		bl.position.set(bx, 0.8, -1.95);
-		g.add(bl);
-		brakeLights.push(bl);
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.5), carbon), 0, 0.33, 2.7);
+	// ---------- 侧箱（圆润）+ 散热口 ----------
+	[-1, 1].forEach(sx => {
+		const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 1.9, 16), bodyMat);
+		pod.rotation.x = Math.PI / 2;
+		pod.scale.set(1, 1, 0.82);
+		pod.position.set(sx * 0.62, 0.46, -0.25);
+		pod.rotation.z = 0;
+		g.add(pod);
+		// 进气口
+		const inlet = new THREE.Mesh(new THREE.CircleGeometry(0.26, 14), carbon);
+		inlet.position.set(sx * 0.62, 0.5, 0.75);
+		inlet.rotation.x = 0;
+		g.add(inlet);
+		// 侧箱导流片
+		const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.9), carbon);
+		add(blade, sx * 0.68, 0.36, 0.9, 0.25, 0, sx * 0.15);
 	});
-	g.userData.brakeLights = brakeLights;
-	const rws = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), darkMat);
-	rws.position.set(0, 0.72, -1.9); g.add(rws);
-	// 轮胎
-	const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.38, 16);
-	const rimGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.4, 8);
+	// ---------- 底板 / 扩散器 / 导流板 ----------
+	add(new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.05, 3.5), carbon), 0, 0.16, -0.1);
+	const diff = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.28, 0.65), carbon);
+	add(diff, 0, 0.3, -2.05, -0.35);
+	[-0.86, 0.86].forEach(sx => {
+		const bb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.95), accentMat);
+		add(bb, sx, 0.38, 0.95, 0.12);
+	});
+	// ---------- 引擎盖 / 进气箱 / T-Cam ----------
+	const coverGeo = new THREE.CylinderGeometry(0.12, 0.3, 1.85, 14);
+	const cover = new THREE.Mesh(coverGeo, bodyMat);
+	cover.rotation.x = Math.PI / 2;
+	cover.position.set(0, 0.7, -1.05);
+	g.add(cover);
+	// 进气箱（圆润）
+	const airbox = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), bodyMat);
+	airbox.scale.set(0.85, 1.15, 1.5);
+	airbox.position.set(0, 1.06, -0.6);
+	g.add(airbox);
+	// 进气口（黑色椭圆）
+	const intake = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16), carbon);
+	intake.scale.set(1, 1.35, 1);
+	intake.position.set(0, 1.1, -0.28);
+	g.add(intake);
+	// T-Cam
+	add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.34, 6), carbon), 0, 1.36, -0.62);
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.12), carbon), 0, 1.54, -0.62);
+	[-0.2, 0.2].forEach(x => add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.14), bodyMat), x, 1.54, -0.62));
+	// ---------- 尾翼（双层 + 端板 + 支撑）----------
+	const rwMain = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.05, 0.52), carbon);
+	add(rwMain, 0, 1.02, -2.3, 0.12);
+	const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.3), accentMat);
+	add(rwFlap, 0, 1.2, -2.36, 0.34);
+	[-0.72, 0.72].forEach(x => {
+		add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.55, 0.72), accentMat), x, 1.12, -2.3);
+	});
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.5, 0.42), carbon), 0, 0.8, -2.24);
+	// ---------- 后视镜 ----------
+	[-0.52, 0.52].forEach(x => {
+		add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 5), carbon), x * 0.92, 0.8, 0.5, 0, 0, x > 0 ? -0.4 : 0.4);
+		const mir = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.06), accentMat);
+		add(mir, x, 0.92, 0.52);
+	});
+	// ---------- 座舱人偶 ----------
+	const driver = new THREE.Group();
+	const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.22, 4, 10), whiteMat);
+	torso.position.set(0, 0.62, 0.35);
+	driver.add(torso);
+	const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), helmetMat);
+	helmet.position.set(0, 0.92, 0.32);
+	driver.add(helmet);
+	const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.06), carbon);
+	visor.position.set(0, 0.93, 0.46);
+	driver.add(visor);
+	// 方向盘
+	const wheelSW = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 8, 16, Math.PI * 1.4), carbon);
+	wheelSW.position.set(0, 0.78, 0.62);
+	wheelSW.rotation.x = -0.5;
+	wheelSW.rotation.z = Math.PI * 0.8;
+	driver.add(wheelSW);
+	g.add(driver);
+	// 头枕
+	const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.16), accentMat);
+	add(headrest, 0, 0.95, 0.1);
+	// Halo 位置（2007 车无，省略）
+	// ---------- 轮胎 / 轮毂 / 刹车 ----------
 	const wheels = [];
-	[[-0.92, 1.35], [0.92, 1.35], [-0.94, -1.25], [0.94, -1.25]].forEach(([x, z], i) => {
+	[[-0.94, 1.55, 0.3], [0.94, 1.55, 0.3], [-0.96, -1.55, 0.38], [0.96, -1.55, 0.38]].forEach(([x, z, width], i) => {
 		const w = new THREE.Group();
-		const tire = new THREE.Mesh(wheelGeo, tireMat);
+		w.position.set(x, 0.34, z);
+		const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, width, 20), tireMat);
 		tire.rotation.z = Math.PI / 2;
-		const rim = new THREE.Mesh(rimGeo, rimMat);
+		w.add(tire);
+		// 侧壁圆弧
+		const sidewall = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 20), new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.95 }));
+		sidewall.rotation.y = Math.PI / 2;
+		sidewall.position.x = (i % 2 === 0 ? -1 : 1) * width / 2;
+		w.add(sidewall);
+		const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, width * 0.55, 16), rimMat);
 		rim.rotation.z = Math.PI / 2;
-		w.add(tire, rim);
-		w.position.set(x, 0.36, z);
+		w.add(rim);
+		const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.035, 18), discMat);
+		disc.rotation.z = Math.PI / 2;
+		disc.position.x = (i % 2 === 0 ? 1 : -1) * width * 0.2;
+		w.add(disc);
+		// 辐条
+		for (let k = 0; k < 6; k++) {
+			const spoke = new THREE.Mesh(new THREE.BoxGeometry(width * 0.6, 0.32, 0.045), rimMat);
+			spoke.rotation.x = (k / 6) * Math.PI;
+			spoke.rotation.z = Math.PI / 2;
+			w.add(spoke);
+		}
+		// 刹车卡钳
+		const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.12), redMat);
+		caliper.position.set(x > 0 ? -0.18 : 0.18, 0.02, 0);
+		w.add(caliper);
+		w.traverse(o => { if (o.isMesh) o.castShadow = true; });
 		g.add(w);
 		wheels.push(w);
 	});
-	// 悬挂
-	[[-0.6, 1.35], [0.6, 1.35], [-0.6, -1.25], [0.6, -1.25]].forEach(([x, z]) => {
-		const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.5), darkMat);
-		arm.position.set(x * 0.85, 0.4, z);
-		g.add(arm);
-	});
-	// Halo
-	const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 20, Math.PI), darkMat);
-	halo.position.set(0, 0.92, 0.15);
-	halo.rotation.x = Math.PI / 2;
-	halo.rotation.z = Math.PI;
-	g.add(halo);
-	// 座舱/头盔
-	const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), accentMat);
-	helmet.position.set(0, 0.83, 0.42);
-	g.add(helmet);
-	// 后视镜
-	[-0.38, 0.38].forEach(x => {
-		const mir = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.05), darkMat);
-		mir.position.set(x, 0.8, 0.62);
-		g.add(mir);
-	});
-	g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-
-	// ---- 细节：底板/扩散器/导流板/进气口/悬挂杆/后视镜支架 ----
-	const floor = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.06, 3.3), darkMat);
-	floor.position.set(0, 0.17, -0.15); g.add(floor);
-	const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 0.6), darkMat);
-	diffuser.position.set(0, 0.3, -1.75); diffuser.rotation.x = -0.28; g.add(diffuser);
-	[-1, 1].forEach(sx => {
-		const bb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 1.1), accentMat);
-		bb.position.set(sx * 0.86, 0.42, 0.5); g.add(bb);
-		const inlet = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.3, 0.5), darkMat);
-		inlet.position.set(sx * 0.78, 0.52, 0.55); g.add(inlet);
-	});
-	const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.55), bodyMat);
-	airbox.position.set(0, 1.02, -0.55); g.add(airbox);
-	const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.16, 12), darkMat);
-	intake.rotation.x = Math.PI / 2; intake.position.set(0, 1.04, -0.28); g.add(intake);
-	// 第二层尾翼
-	const rw2 = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.06, 0.34), accentMat);
-	rw2.position.set(0, 1.16, -1.86); rw2.rotation.x = -0.22; g.add(rw2);
-	// 前翼副翼
-	[-0.55, 0.55].forEach(px => {
-		const flap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.3), accentMat);
-		flap.position.set(px, 0.26, 2.28); g.add(flap);
-	});
-	// 悬挂杆
-	[[-0.62, 1.35], [0.62, 1.35], [-0.62, -1.25], [0.62, -1.25]].forEach(([ax, az]) => {
-		[[-1, 0], [1, 0]].forEach(([dx]) => {
-			const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 6), darkMat);
-			rod.position.set((ax + dx * 0.9) / 2, 0.4, az);
-			rod.rotation.z = Math.PI / 2;
-			rod.rotation.y = Math.atan2(dx * 0.9, 0.01);
-			g.add(rod);
+	// ---------- 悬挂 A 臂 + 推杆 ----------
+	[[1.55, 1], [-1.55, -1]].forEach(([z, sgn]) => {
+		[-1, 1].forEach(sx => {
+			const a1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.7, 6), carbon);
+			a1.position.set(sx * 0.62, 0.44, z * 0.94);
+			a1.rotation.z = Math.PI / 2;
+			a1.rotation.y = sx * 0.35;
+			g.add(a1);
+			const a2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.7, 6), carbon);
+			a2.position.set(sx * 0.62, 0.24, z * 0.94);
+			a2.rotation.z = Math.PI / 2;
+			a2.rotation.y = sx * 0.35;
+			g.add(a2);
+			const push = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 6), carbon);
+			push.position.set(sx * 0.72, 0.36, z * 0.8);
+			push.rotation.z = sx * 1.1;
+			g.add(push);
 		});
 	});
-	// 后视镜支架
-	[-0.36, 0.36].forEach(x => {
-		const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), darkMat);
-		stalk.position.set(x, 0.72, 0.5); g.add(stalk);
-	});
-	// 轮胎侧壁 + 轮辐
-	wheels.forEach((w, i) => {
-		const side = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.07, 6, 14), new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.95 }));
-		side.rotation.y = Math.PI / 2;
-		side.position.x = (i % 2 === 0 ? -0.2 : 0.2);
-		w.add(side);
-		for (let k = 0; k < 5; k++) {
-			const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.04), rimMat);
-			spoke.rotation.x = (k / 5) * Math.PI;
-			spoke.position.x = (i % 2 === 0 ? -0.21 : 0.21);
-			w.add(spoke);
-		}
-	});
-	// 车号（鼻锥上的白色数字牌）
+	// ---------- 车号牌 ----------
 	{
 		const numCanvas = document.createElement('canvas');
 		numCanvas.width = 64; numCanvas.height = 64;
 		const ng = numCanvas.getContext('2d');
-		ng.fillStyle = 'rgba(255,255,255,.92)';
+		ng.fillStyle = 'rgba(255,255,255,.95)';
 		ng.beginPath(); ng.arc(32, 32, 28, 0, Math.PI * 2); ng.fill();
-		ng.fillStyle = '#15181f'; ng.font = 'bold 40px sans-serif'; ng.textAlign = 'center'; ng.textBaseline = 'middle';
+		ng.fillStyle = '#15181f'; ng.font = 'bold 38px sans-serif'; ng.textAlign = 'center'; ng.textBaseline = 'middle';
 		ng.fillText(String(1 + (bodyColor % 9)), 32, 34);
-		const numTex = new THREE.CanvasTexture(numCanvas); numTex.colorSpace = THREE.SRGBColorSpace;
-		const numMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: numTex, transparent: true }));
-		numMesh.position.set(0, 0.62, 1.12); numMesh.rotation.x = -Math.PI / 2;
+		const numTex = new THREE.CanvasTexture(numCanvas);
+		numTex.colorSpace = THREE.SRGBColorSpace;
+		const numMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: numTex, transparent: true }));
+		numMesh.position.set(0, 0.6, 1.05);
+		numMesh.rotation.x = -Math.PI / 2;
 		g.add(numMesh);
 	}
+	// ---------- 刹车灯 ----------
+	const brakeLights = [];
+	[-0.45, 0.45].forEach(bx => {
+		const bl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.05),
+			new THREE.MeshStandardMaterial({ color: 0x2a0000, emissive: 0xff1a1a, emissiveIntensity: 0.25, roughness: 0.35 }));
+		bl.position.set(bx, 0.82, -2.05);
+		g.add(bl);
+		brakeLights.push(bl);
+	});
+	g.userData.brakeLights = brakeLights;
 	g.userData.wheels = wheels;
+	g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 	return g;
 }
 
