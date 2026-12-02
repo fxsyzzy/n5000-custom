@@ -1,0 +1,14 @@
+{
+	"admin/n5000-games": {
+		"title": "游戏厅",
+		"order": 85,
+		"action": { "type": "firstchild" },
+		"depends": { "acl": [ "luci-app-n5000-games" ] }
+	},
+	"admin/n5000-games/overview": {
+		"title": "游戏厅",
+		"order": 1,
+		"action": { "type": "view", "path": "n5000_games" },
+		"depends": { "acl": [ "luci-app-n5000-games" ] }
+	}
+}
