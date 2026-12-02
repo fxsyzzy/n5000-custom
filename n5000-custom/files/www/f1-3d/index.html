@@ -45,6 +45,22 @@ canvas#gl{display:block;width:100%;height:100%}
 #btnA{right:104px;bottom:96px;width:82px;height:82px}
 #btnB{right:16px;bottom:96px;width:70px;height:70px}
 @media(max-width:600px){#speed{font-size:44px}#board{font-size:11px;top:52px}#minimap{width:150px;height:104px}#count{font-size:64px}}
+
+#lobby .row2{display:flex;gap:14px}
+#lobby .row2>div{flex:1;min-width:0}
+#lobby .tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#lobby .tracks .trk{padding:10px 8px;border-radius:10px;border:1px solid rgba(120,200,255,.22);background:rgba(10,16,30,.7);cursor:pointer;text-align:center;transition:all .15s}
+#lobby .tracks .trk:hover{border-color:rgba(255,120,120,.5)}
+#lobby .tracks .trk.sel{border-color:#ff5252;background:rgba(255,82,82,.12);box-shadow:0 0 0 1px rgba(255,82,82,.4)}
+#lobby .tracks .trk b{display:block;font-size:13px;margin-bottom:3px}
+#lobby .tracks .trk span{font-size:10.5px;opacity:.55;line-height:1.5}
+#lobby .diffs{display:flex;gap:8px}
+#lobby .diffs button{flex:1;padding:9px 0;border-radius:9px;border:1px solid rgba(120,200,255,.22);background:rgba(10,16,30,.7);color:#cfd9e8;font:inherit;font-size:12.5px;cursor:pointer}
+#lobby .diffs button.sel{border-color:#ff5252;background:rgba(255,82,82,.15);color:#fff;font-weight:700}
+#waiting .pl-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+#waiting .pl-row .ready{color:#7ed957;font-weight:700}
+#waiting .pl-row .wait{color:#ffd54f}
+#waiting .pl-row .me{color:#ffd54f;font-weight:700}
 </style>
 </head>
 <body>
@@ -64,19 +80,43 @@ canvas#gl{display:block;width:100%;height:100%}
   <div id="lobby">
     <div class="card">
       <h1>FORMULA <span>3D</span></h1>
-      <div class="sub">原创 3D 方程式赛车 · 同一 WiFi 多人联机 · 3 圈定胜负</div>
-      <label>车手名字</label>
-      <input id="nick" maxlength="8" value="车手">
-      <label>房间号（大家填一样）</label>
-      <input id="room" maxlength="10" value="F1">
-      <label>车队颜色</label>
-      <div class="colors" id="colors"></div>
-      <button id="join">进入赛道</button>
-      <div class="hint">
-        ↑/W 油门 · ↓/S 刹车 · ←/→ 或 A/D 转向 · C 切换视角（追车/驾驶舱）· R 重开<br>
-        冲出赛道会明显减速，撞墙会掉速<br>
-        手机：左下转向，右下油门/刹车
+      <div class="sub">原创 3D 方程式赛车 · 局域网多人联机 · 3 圈定胜负</div>
+      <div class="row2">
+        <div>
+          <label>车手名字</label>
+          <input id="nick" maxlength="8" value="车手">
+        </div>
+        <div>
+          <label>房间号（大家填一样）</label>
+          <input id="room" maxlength="10" value="F1">
+        </div>
       </div>
+      <label>选择赛道</label>
+      <div class="tracks" id="tracks"></div>
+      <div class="row2">
+        <div>
+          <label>AI 难度</label>
+          <div class="diffs" id="diffs"></div>
+        </div>
+        <div>
+          <label>车队颜色</label>
+          <div class="colors" id="colors"></div>
+        </div>
+      </div>
+      <button id="join">进入房间</button>
+      <div class="hint">
+        ↑/W 油门 · ↓/S 刹车 · ←/→ 或 A/D 转向 · K 开启 DRS · C 切换视角（追车/远景/驾驶舱/车头/T-Cam）· R 重开<br>
+        进入房间后可以看到其他玩家并准备，所有人准备好后比赛开始
+      </div>
+    </div>
+  </div>
+  <div id="waiting" style="position:absolute;inset:0;z-index:19;display:none;align-items:center;justify-content:center;background:rgba(5,8,15,.92)">
+    <div class="card" style="width:min(430px,92vw);padding:24px;border-radius:18px;background:linear-gradient(180deg,#1a2544,#101828);border:1px solid rgba(255,82,82,.35)">
+      <h1 style="margin:0 0 2px;font-size:22px">联机大厅</h1>
+      <div style="font-size:12px;opacity:.55;margin-bottom:14px" id="roomMeta">房间 F1</div>
+      <div id="playerList" style="min-height:80px;font-size:13px;line-height:1.9"></div>
+      <button id="readyBtn" style="width:100%;margin-top:14px;padding:12px;border-radius:11px;border:0;font:inherit;font-weight:800;letter-spacing:1px;cursor:pointer;background:linear-gradient(180deg,#ff5252,#b71c1c);color:#fff">准备</button>
+      <button id="leaveBtn" style="width:100%;margin-top:8px;padding:8px;border-radius:9px;border:1px solid rgba(120,200,255,.3);background:rgba(120,200,255,.12);color:#cfe6ff;font:inherit;cursor:pointer">返回 / 换赛道</button>
     </div>
   </div>
 </div>
@@ -112,6 +152,50 @@ scene.fog = new THREE.Fog(0x9db8d6, 260, 900);
 
 const camera = new THREE.PerspectiveCamera(68, 1, 0.3, 2600);
 const startLights = [];
+
+// 驾驶舱内装（方向盘/手/仪表遮光罩），挂在相机上
+scene.add(camera);
+const cockpitGroup = new THREE.Group();
+let cockpitWheel = null;
+(function buildCockpit() {
+	const carbon = new THREE.MeshPhysicalMaterial({ color: 0x101216, roughness: 0.42, metalness: 0.4, clearcoat: 0.5 });
+	const rimMat = new THREE.MeshStandardMaterial({ color: 0x1c1f25, roughness: 0.55 });
+	const suitMat = new THREE.MeshStandardMaterial({ color: 0xe9edf2, roughness: 0.9 });
+	const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.8 });
+	const cowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.18, 18, 1, true, -1.1, 2.2), carbon);
+	cowl.rotation.x = -Math.PI / 2.2;
+	cowl.position.set(0, -0.12, -0.5);
+	cockpitGroup.add(cowl);
+	cockpitWheel = new THREE.Group();
+	const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 10, 24), rimMat);
+	cockpitWheel.add(ring);
+	const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 12), carbon);
+	hub.rotation.x = Math.PI / 2;
+	cockpitWheel.add(hub);
+	[-0.09, 0.09].forEach(x => {
+		const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.02), carbon);
+		spoke.position.x = x;
+		cockpitWheel.add(spoke);
+	});
+	const topMark = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.02), new THREE.MeshStandardMaterial({ color: 0xff5252, roughness: 0.4 }));
+	topMark.position.set(0, 0.2, 0);
+	cockpitWheel.add(topMark);
+	[-0.19, 0.19].forEach(x => {
+		const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 3, 8), gloveMat);
+		hand.position.set(x, -0.02, 0.03);
+		hand.rotation.z = x > 0 ? -0.4 : 0.4;
+		cockpitWheel.add(hand);
+		const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.28, 3, 8), suitMat);
+		arm.position.set(x * 1.6, -0.22, 0.22);
+		arm.rotation.set(-0.9, 0, x > 0 ? 0.35 : -0.35);
+		cockpitWheel.add(arm);
+	});
+	cockpitWheel.position.set(0, -0.28, -0.55);
+	cockpitWheel.rotation.x = -0.42;
+	cockpitGroup.add(cockpitWheel);
+	cockpitGroup.visible = false;
+	camera.add(cockpitGroup);
+})();
 
 function resize() {
 	const w = window.innerWidth, h = window.innerHeight;
@@ -181,11 +265,36 @@ fill.position.set(-90, 120, -140);
 scene.add(fill);
 
 /* ================= 赛道曲线 ================= */
-const CTRL = [
-	[0, 40], [70, 30], [130, 6], [178, -40], [196, -110], [176, -180],
-	[120, -226], [48, -240], [-24, -224], [-78, -176], [-104, -108],
-	[-96, -36], [-58, 24]
-].map(p => new THREE.Vector3(p[0], 0, p[1]));
+const TRACKS = [
+	{
+		name: '经典赛道', desc: '综合弯道，适合熟悉手感', width: 16, grass: 0x2c5a2f, fog: 0x9db8d6,
+		ctrl: [[0, 40], [70, 30], [130, 6], [178, -40], [196, -110], [176, -180],
+			[120, -226], [48, -240], [-24, -224], [-78, -176], [-104, -108], [-96, -36], [-58, 24]]
+	},
+	{
+		name: '高速环道', desc: '长直道 + 高速大弯', width: 18, grass: 0x335c30, fog: 0xa9c1da,
+		ctrl: [[0, 60], [120, 55], [200, 20], [240, -60], [220, -150], [150, -200],
+			[50, -210], [-40, -180], [-90, -110], [-80, -30], [-40, 30]]
+	},
+	{
+		name: '山地弯道', desc: '连续 S 弯，考验技术', width: 14, grass: 0x2a4f2c, fog: 0x93aecb,
+		ctrl: [[0, 30], [50, 55], [95, 20], [120, -30], [90, -75], [40, -70],
+			[10, -105], [45, -145], [105, -150], [150, -110], [150, -50], [185, -10],
+			[220, -45], [215, -110], [240, -170], [190, -220], [120, -225], [60, -200],
+			[15, -165], [-20, -120], [-15, -60], [-30, -5]]
+	}
+];
+const _qp = new URLSearchParams(location.search);
+const trackIdx = Math.max(0, Math.min(TRACKS.length - 1, parseInt(_qp.get('track') || '0', 10) || 0));
+const TRACK = TRACKS[trackIdx];
+const DIFFS = [
+	{ name: '轻松', aiSpeed: 0.84, aiCorner: 0.72 },
+	{ name: '标准', aiSpeed: 1.0, aiCorner: 1.0 },
+	{ name: '困难', aiSpeed: 1.1, aiCorner: 1.2 }
+];
+let diffIdx = parseInt(localStorage.getItem('f1diff') || '1', 10);
+if (isNaN(diffIdx) || diffIdx < 0 || diffIdx > 2) diffIdx = 1;
+const CTRL = TRACK.ctrl.map(p => new THREE.Vector3(p[0], 0, p[1]));
 const curve = new THREE.CatmullRomCurve3(CTRL, true, 'catmullrom', 0.35);
 const SAMPLE_N = 900;
 const samples = [];
@@ -200,7 +309,7 @@ const tangents = [];
 		tangents.push(t);
 	}
 }
-const TRACK_W = 16;
+const TRACK_W = TRACK.width;
 const HALF = TRACK_W / 2;
 
 function nearestIndex(x, z) {
@@ -287,6 +396,8 @@ const ground = new THREE.Mesh(
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.06;
 ground.receiveShadow = true;
+ground.material.color.setHex(TRACK.grass);
+scene.fog.color.setHex(TRACK.fog);
 scene.add(ground);
 
 // 路面 ribbon
@@ -1274,9 +1385,10 @@ function updateAI(dt) {
 		const aheadIdx = (idx + 38) % SAMPLE_N;
 		const t1 = tangents[idx], t2 = tangents[aheadIdx];
 		const curveDiff = Math.abs(Math.atan2(t1.x, t1.z) - Math.atan2(t2.x, t2.z));
-		const maxV = Math.max(28, 82 - curveDiff * 26);
+		const D = DIFFS[diffIdx] || DIFFS[1];
+	const maxV = Math.max(24, 82 * D.aiSpeed - curveDiff * 26 * D.aiCorner);
 		const targetV = Math.min(maxV, Math.abs(ai.v) + 30);
-		ai.v += (targetV - Math.abs(ai.v)) * Math.min(1, dt * 1.6);
+		ai.v += (targetV - Math.abs(ai.v)) * Math.min(1, dt * (1.4 + diffIdx * 0.45));
 		ai.heading += Math.max(-1.6, Math.min(1.6, da * 3.2)) * dt * Math.min(1, ai.v / 8);
 		ai.pos.x += Math.sin(ai.heading) * ai.v * dt;
 		ai.pos.z += Math.cos(ai.heading) * ai.v * dt;
@@ -1412,6 +1524,17 @@ function updateCamera(dt) {
 		camera.position.y += (Math.random() - 0.5) * shake * 0.6;
 	}
 	camera.lookAt(camTarget);
+	const isCockpit = (mode === 'cockpit');
+	cockpitGroup.visible = isCockpit;
+	if (isCockpit) {
+		camera.rotateZ(-state.steer * Math.min(1, speedAbs / 60) * 0.045);
+		camera.rotateY(state.steer * Math.min(1, speedAbs / 70) * 0.16);
+		camera.rotateX(Math.min(0.02, speedAbs / MAX_SPEED * 0.03));
+		const vib = Math.min(1, speedAbs / MAX_SPEED) * 0.0025;
+		camera.position.x += (Math.random() - 0.5) * vib;
+		camera.position.y += (Math.random() - 0.5) * vib;
+		if (cockpitWheel) cockpitWheel.rotation.z = -state.steer * 1.75;
+	}
 	const sunOffset = new THREE.Vector3(120, 220, 90);
 	sun.position.copy(state.pos).add(sunOffset);
 	sun.target.position.copy(state.pos);
@@ -1649,23 +1772,158 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-/* ================= 大厅 ================= */
-function join() {
-	name = (document.getElementById('nick').value || '车手').trim().slice(0, 8) || '车手';
-	room = (document.getElementById('room').value || 'F1').trim().slice(0, 10) || 'F1';
-	document.getElementById('lobby').style.display = 'none';
-	if ('ontouchstart' in window) document.getElementById('ctrl').style.display = 'block';
+/* ================= 大厅 / 联机 ================= */
+let lobbyTimer = null, lobbyPostTimer = null, myReady = false, gameStarted = false;
+
+function lobbyMeta() {
+	return '房间 ' + room + ' · ' + TRACK.name + ' · ' + DIFFS[diffIdx].name + '难度';
+}
+
+function buildLobbyUI() {
+	const tracksEl = document.getElementById('tracks');
+	tracksEl.innerHTML = '';
+	TRACKS.forEach((t, i) => {
+		const el = document.createElement('div');
+		el.className = 'trk' + (i === trackIdx ? ' sel' : '');
+		el.innerHTML = '<b>' + t.name + '</b><span>' + t.desc + '</span>';
+		el.addEventListener('click', () => {
+			const q = new URLSearchParams(location.search);
+			q.set('track', String(i));
+			if (room) q.set('room', room);
+			location.search = q.toString();
+		});
+		tracksEl.appendChild(el);
+	});
+	const diffsEl = document.getElementById('diffs');
+	diffsEl.innerHTML = '';
+	DIFFS.forEach((d, i) => {
+		const b = document.createElement('button');
+		b.textContent = d.name;
+		if (i === diffIdx) b.className = 'sel';
+		b.addEventListener('click', () => {
+			diffIdx = i;
+			localStorage.setItem('f1diff', String(i));
+			buildLobbyUI();
+		});
+		diffsEl.appendChild(b);
+	});
+	const colorsEl = document.getElementById('colors');
+	colorsEl.innerHTML = '';
+	['#ff3b30', '#2f7fe0', '#ffcc00', '#34c759', '#ff6fa8', '#9b6bff'].forEach((c, i) => {
+		const el = document.createElement('i');
+		el.style.background = c;
+		if (i === 0) el.className = 'sel';
+		el.addEventListener('click', () => {
+			[...colorsEl.children].forEach(x => x.className = '');
+			el.className = 'sel';
+		});
+		colorsEl.appendChild(el);
+	});
+}
+
+function postLobby() {
+	if (!room) return;
+	fetch('/cgi-bin/n5000-f1', {
+		method: 'POST', cache: 'no-store',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			room, slot: String(mySlot), name,
+			x: 0, y: 0, a: 0, v: 0, lap: 0, prog: 0,
+			ready: myReady ? 1 : 0, track: TRACK.name, diff: diffIdx
+		})
+	}).catch(() => { });
+}
+
+function renderPlayers(cars) {
+	const list = document.getElementById('playerList');
+	if (!list) return;
+	const keys = Object.keys(cars || {}).sort((a, b) => Number(a) - Number(b));
+	if (!keys.length) { list.innerHTML = '<div style="opacity:.45">等待玩家加入…</div>'; return; }
+	list.innerHTML = keys.map(k => {
+		const c = cars[k];
+		const me = String(k) === String(mySlot);
+		const ready = Number(c.ready) === 1;
+		return '<div class="pl-row"><span class="' + (me ? 'me' : '') + '">P' + k + '　' + (c.n || '车手') + (me ? '（你）' : '') + '</span>' +
+			'<span class="' + (ready ? 'ready' : 'wait') + '">' + (ready ? '已准备' : '未准备') + '</span></div>';
+	}).join('');
+}
+
+function pollLobby() {
+	if (!room || gameStarted) return;
 	fetch('/cgi-bin/n5000-f1?room=' + encodeURIComponent(room), { cache: 'no-store' })
 		.then(r => r.json())
 		.then(res => {
-			const used = {};
-			Object.keys((res && res.cars) || {}).forEach(k => used[k] = 1);
-			mySlot = 1;
-			for (let s = 1; s <= 6; s++) if (!used[s]) { mySlot = s; break; }
-			startGame();
-		})
-		.catch(() => { mySlot = 1; startGame(); });
+			if (!res || !res.ok) return;
+			renderPlayers(res.cars);
+			const keys = Object.keys(res.cars || {});
+			if (myReady && keys.length >= 1 && keys.every(k => Number(res.cars[k].ready) === 1)) beginRace();
+		}).catch(() => { });
 }
+
+function beginRace() {
+	if (gameStarted) return;
+	gameStarted = true;
+	clearInterval(lobbyTimer);
+	clearInterval(lobbyPostTimer);
+	document.getElementById('waiting').style.display = 'none';
+	startGame();
+}
+
+function enterWaiting() {
+	document.getElementById('lobby').style.display = 'none';
+	const waiting = document.getElementById('waiting');
+	waiting.style.display = 'flex';
+	document.getElementById('roomMeta').textContent = lobbyMeta();
+	postLobby();
+	lobbyTimer = setInterval(pollLobby, 700);
+	lobbyPostTimer = setInterval(postLobby, 1500);
+	pollLobby();
+}
+
+function join() {
+	name = (document.getElementById('nick').value || '车手').trim().slice(0, 8) || '车手';
+	room = (document.getElementById('room').value || 'F1').trim().slice(0, 10) || 'F1';
+	fetch('/cgi-bin/n5000-f1?room=' + encodeURIComponent(room), { cache: 'no-store' })
+		.then(r => r.json())
+		.then(res => {
+			const cars = (res && res.cars) || {};
+			const keys = Object.keys(cars);
+			const otherTrack = keys.map(k => cars[k].track).find(t => t && t !== TRACK.name);
+			if (otherTrack) {
+				const idx = TRACKS.findIndex(t => t.name === otherTrack);
+				if (idx >= 0 && idx !== trackIdx) {
+					const q = new URLSearchParams(location.search);
+					q.set('track', String(idx));
+					q.set('room', room);
+					q.set('auto', '1');
+					location.search = q.toString();
+					return;
+				}
+			}
+			const used = {};
+			keys.forEach(k => used[k] = 1);
+			mySlot = 1;
+			for (let s2 = 1; s2 <= 6; s2++) if (!used[s2]) { mySlot = s2; break; }
+			myReady = false;
+			document.getElementById('readyBtn').textContent = '准备';
+			enterWaiting();
+		})
+		.catch(() => { mySlot = 1; myReady = false; enterWaiting(); });
+}
+
+document.getElementById('readyBtn').addEventListener('click', function () {
+	myReady = !myReady;
+	this.textContent = myReady ? '取消准备' : '准备';
+	postLobby();
+});
+document.getElementById('leaveBtn').addEventListener('click', function () {
+	try { navigator.sendBeacon('/cgi-bin/n5000-f1', JSON.stringify({ room, slot: String(mySlot), leave: true })); } catch (e) { }
+	const q = new URLSearchParams(location.search);
+	location.href = location.pathname + '?' + q.toString();
+});
+document.getElementById('join').addEventListener('click', join);
+document.getElementById('room').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+
 function startGame() {
 	initAudio();
 	myCar = { lap: 0, prog: 0, lapTimes: [], lastLap: 0, best: 0 };
@@ -1676,10 +1934,7 @@ function startGame() {
 	setInterval(sync, 100);
 	sync();
 }
-document.getElementById('join').addEventListener('click', join);
-document.getElementById('room').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
 
-// 手机触控
 [['btnL', 'left'], ['btnR', 'right'], ['btnA', 'accel'], ['btnB', 'brake']].forEach(([id, key]) => {
 	const el = document.getElementById(id);
 	el.addEventListener('pointerdown', e => { e.preventDefault(); touch[key] = true; });
@@ -1691,12 +1946,13 @@ document.getElementById('room').addEventListener('keydown', e => { if (e.key ===
 function fireLeave() {
 	try { navigator.sendBeacon('/cgi-bin/n5000-f1', JSON.stringify({ room: room, slot: String(mySlot), leave: true })); } catch (e) { }
 }
-window.addEventListener('beforeunload', function () { if (myCar) fireLeave(); });
+window.addEventListener('beforeunload', function () { if (room) fireLeave(); });
 
-// 测试自动进入
+buildLobbyUI();
 try {
 	const q = new URLSearchParams(location.search);
-	if (q.get('auto') === '1') setTimeout(join, 400);
+	if (q.get('room')) document.getElementById('room').value = q.get('room');
+	if (q.get('auto') === '1') setTimeout(join, 300);
 } catch (e) { }
 </script>
 
