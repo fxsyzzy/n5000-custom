@@ -995,71 +995,121 @@ function createCar(bodyColor, accentColor) {
 const SLOT_COLORS = [0xff3b30, 0x2f7fe0, 0xffcc00, 0x34c759, 0xff6fa8, 0x9b6bff];
 const SLOT_ACCENTS = [0xffffff, 0xffffff, 0x111111, 0x111111, 0xffffff, 0xffffff];
 
-/* ================= 玩家/网络 ================= */
+
+/* ================= 常量/状态 ================= */
 const LAPS = 3;
+const MAX_SPEED = 88;
+let camMode = 0;
+const CAM_MODES = ['chase', 'far', 'cockpit', 'hood', 'tcam'];
+const CAM_NAMES = ['追车', '远景', '驾驶舱', '车头', 'T-Cam'];
+
 let mySlot = 0, myCar = null, myMesh = null, name = '车手', room = 'F1';
 const remotes = {};
+const ais = [];
 let raceState = 'lobby';
-let countdown = 0, raceStart = 0, lapStart = 0, bestLap = 0, finished = false, finishTime = 0;
-let lastIndexPos = 0;
-let lightsOffTimer = 0;
-let camMode = 'chase';
+let countdown = 0, raceStart = 0, lapStart = 0, bestLap = 0, lastLap = 0;
+let finished = false, finishTime = 0, lastIndexPos = 0, lightsOffTimer = 0;
+let results = null;
 
 const state = {
-	pos: new THREE.Vector3(0, 0, 0),
+	pos: new THREE.Vector3(),
 	heading: 0,
-	speed: 0,
-	steer: 0
+	vf: 0,
+	vr: 0,
+	steer: 0,
+	slip: 0,
+	onTrack: true,
+	gear: 1,
+	rpm: 0,
+	drs: 0,
+	drsCd: 0
 };
 
-function spawn() {
-	const idx = 40 + mySlot * 3;
-	const p = samples[idx % SAMPLE_N];
-	const t = tangents[idx % SAMPLE_N];
+function spawnPos(slot) {
+	const idx = (36 + slot * 3) % SAMPLE_N;
+	const p = samples[idx], t = tangents[idx];
 	const nx = -t.z, nz = t.x;
-	const side = ((mySlot % 2) ? 1 : -1) * 3.2;
-	state.pos.set(p.x + nx * side, 0, p.z + nz * side);
-	state.heading = Math.atan2(t.x, t.z);
-	state.speed = 0;
-	state.steer = 0;
-	lastIndexPos = idx % SAMPLE_N;
-	finished = false; finishTime = 0; bestLap = 0;
+	const side = ((slot % 2) ? 1 : -1) * 3.2;
+	return {
+		x: p.x + nx * side, z: p.z + nz * side,
+		a: Math.atan2(t.x, t.z), idx: idx
+	};
+}
+
+function resetRace() {
+	spawn();
+	document.getElementById('fin').style.display = 'none';
+	results = null;
+}
+function spawn() {
+	const sp = spawnPos(mySlot);
+	state.pos.set(sp.x, 0, sp.z);
+	state.heading = sp.a;
+	state.vf = 0; state.vr = 0; state.steer = 0;
+	state.gear = 1; state.rpm = 0; state.drs = 0; state.drsCd = 0;
+	lastIndexPos = sp.idx;
+	if (myCar) { myCar.lap = 0; myCar.prog = 0; myCar.lapTimes = []; myCar.lastLap = 0; myCar.best = 0; }
+	finished = false; finishTime = 0; bestLap = 0; lastLap = 0;
 	countdown = 3.4; raceState = 'countdown'; lightsOffTimer = 0;
 	startLights.forEach(l => { l.material.emissive.setHex(0x000000); l.material.emissiveIntensity = 0; });
+	if (myMesh) { myMesh.position.set(sp.x, 0, sp.z); myMesh.rotation.y = sp.a; myMesh.rotation.x = 0; myMesh.rotation.z = 0; }
+	// AI 重置
+	ais.forEach((ai, i) => {
+		const sp2 = spawnPos(4 + i);
+		ai.pos.set(sp2.x, 0, sp2.z);
+		ai.heading = sp2.a;
+		ai.v = 0; ai.lap = 0; ai.prog = 0; ai.lastIdx = sp2.idx; ai.done = false; ai.time = 0;
+		ai.mesh.position.set(sp2.x, 0, sp2.z);
+		ai.mesh.rotation.y = sp2.a;
+	});
 }
 
 /* ================= 输入 ================= */
 const keys = {};
-const touch = { left: false, right: false, accel: false, brake: false };
+const touch = { left: false, right: false, accel: false, brake: false, drs: false };
 window.addEventListener('keydown', e => {
 	keys[e.code] = true;
 	if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-	if (e.code === 'KeyC') toggleCam();
+	if (e.code === 'KeyC') { camMode = (camMode + 1) % CAM_MODES.length; flashCount(CAM_NAMES[camMode]); }
 	if (e.code === 'KeyR' && myCar) resetRace();
+	if (e.code === 'KeyK') tryDRS();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-function toggleCam() { camMode = camMode === 'chase' ? 'cockpit' : 'chase'; }
-document.getElementById('camBtn').addEventListener('click', toggleCam);
-function resetRace() {
-	spawn();
-	document.getElementById('fin').style.display = 'none';
-}
+document.getElementById('camBtn').addEventListener('click', () => { camMode = (camMode + 1) % CAM_MODES.length; flashCount(CAM_NAMES[camMode]); });
 document.getElementById('restart').addEventListener('click', resetRace);
 
-/* ================= 物理 ================= */
-const MAX_SPEED = 82;
+function flashCount(t) {
+	const el = document.getElementById('count');
+	el.textContent = t;
+	clearTimeout(flashCount._t);
+	flashCount._t = setTimeout(() => { if (raceState !== 'countdown') el.textContent = ''; }, 900);
+}
+
+function tryDRS() {
+	if (raceState !== 'racing' || finished || !myCar) return;
+	if (state.drsCd > 0 || state.pos.y !== 0) return;
+	if (Math.abs(state.vf) < 40) return;
+	state.drs = 4.0;
+	state.drsCd = 12.0;
+	flashCount('DRS 开启！');
+}
+
+/* ================= 物理（滑移/下压力模型） ================= */
 function updatePhysics(dt) {
 	if (!myCar) return;
+	// 倒计时
 	if (raceState === 'countdown') {
+		const prev = Math.ceil(countdown);
 		countdown -= dt;
-		document.getElementById('count').textContent = countdown > 0 ? String(Math.ceil(countdown)) : 'GO';
+		const now = Math.ceil(countdown);
+		if (now !== prev && now >= 0) beep(now > 0 ? 440 : 880, 0.09);
+		document.getElementById('count').textContent = countdown > 0 ? String(Math.max(1, Math.ceil(countdown))) : 'GO';
 		if (countdown <= 0) {
 			raceState = 'racing';
 			raceStart = performance.now(); lapStart = raceStart;
 			startLights.forEach(l => { l.material.emissive.setHex(0x00ff55); l.material.emissiveIntensity = 2.2; });
 			lightsOffTimer = performance.now() + 900;
-			setTimeout(() => { document.getElementById('count').textContent = ''; }, 800);
+			setTimeout(() => { document.getElementById('count').textContent = ''; }, 700);
 		} else {
 			const lit = Math.max(0, Math.min(5, 5 - Math.ceil(countdown)));
 			startLights.forEach((l, i) => {
@@ -1070,93 +1120,250 @@ function updatePhysics(dt) {
 		}
 		return;
 	}
-	if (finished) return;
 	if (lightsOffTimer && performance.now() > lightsOffTimer) {
 		lightsOffTimer = 0;
 		startLights.forEach(l => { l.material.emissive.setHex(0x000000); l.material.emissiveIntensity = 0; });
 	}
+	if (finished) { return; }
+
+	// 输入
 	let thr = 0, brk = 0, st = 0;
 	if (keys.ArrowUp || keys.KeyW || touch.accel) thr = 1;
 	if (keys.ArrowDown || keys.KeyS || touch.brake) brk = 1;
 	if (keys.ArrowLeft || keys.KeyA || touch.left) st -= 1;
 	if (keys.ArrowRight || keys.KeyD || touch.right) st += 1;
+	state.steer += (st - state.steer) * Math.min(1, dt * 7);
+	if (st === 0) state.steer *= (1 - Math.min(1, dt * 3.5));
 
-	state.steer += (st - state.steer) * Math.min(1, dt * 6.5);
-	if (st === 0) state.steer *= (1 - Math.min(1, dt * 3.0));
+	// DRS
+	if (state.drs > 0) state.drs -= dt;
+	if (state.drsCd > 0) state.drsCd -= dt;
+	const drsActive = state.drs > 0;
 
-	const speedAbs = Math.abs(state.speed);
-	if (thr) state.speed += 32 * dt * (1 - Math.pow(speedAbs / MAX_SPEED, 2.2));
-	if (brk) state.speed -= (state.speed > 0 ? 62 : 16) * dt;
-	if (!thr && !brk) state.speed *= (1 - 1.1 * dt);
-	state.speed = Math.max(-20, Math.min(MAX_SPEED, state.speed));
+	// 速度/下压力
+	const vAbs = Math.abs(state.vf);
+	const downforce = 1 + Math.pow(vAbs / MAX_SPEED, 2) * 0.85;
+	const topSpeed = MAX_SPEED + (drsActive ? 12 : 0);
+	const trackFactor = state.onTrack ? 1 : 0.55;
 
-	// 转向（注意：相机在车后，右手方向对应世界 -X，所以这里取负）
-	const vNorm = Math.min(1, speedAbs / MAX_SPEED);
-	const grip = 1 - 0.5 * Math.pow(vNorm, 1.4);
-	const turn = state.steer * 1.9 * Math.min(1, speedAbs / 7) * grip;
-	state.heading -= turn * dt * (state.speed < 0 ? -1 : 1);
-	// 高速打方向轻微刮蹭减速
-	state.speed *= (1 - Math.abs(state.steer) * vNorm * 0.35 * dt);
+	// 纵向
+	let force = 0;
+	if (thr) force += 27 * trackFactor * (1 - Math.pow(vAbs / topSpeed, 2.4)) * (drsActive ? 1.18 : 1);
+	if (brk) force -= (state.vf > 0 ? 58 : 18) * dt * 0 + 0; // 单独处理
+	state.vf += force * dt;
+	if (brk) {
+		if (state.vf > 0) state.vf = Math.max(0, state.vf - 55 * dt);
+		else state.vf -= 20 * dt;
+	}
+	if (!thr && !brk) state.vf *= (1 - 0.9 * dt);
+	state.vf = Math.max(-22, Math.min(topSpeed, state.vf));
 
-	// 移动
+	// 转向（下压力越高转向越稳）
+	const steerAuthority = 1.9 * Math.min(1, vAbs / 7) * (1 - 0.55 * Math.min(1, vAbs / MAX_SPEED) / Math.sqrt(downforce));
+	state.heading -= state.steer * steerAuthority * dt * (state.vf < 0 ? -1 : 1) * Math.sign(1);
+
+	// 横向滑移
+	const gripBase = state.onTrack ? 10.5 : 4.0;
+	const grip = gripBase * downforce;
+	state.vr *= Math.exp(-grip * dt);
+	// 转向产生侧向速度（车尾轻微外抛）
+	state.vr += state.steer * Math.abs(state.vf) * 0.16 * dt;
+	state.vr = Math.max(-14, Math.min(14, state.vr));
+	state.slip = Math.abs(state.vr) / Math.max(4, vAbs);
+
+	// 合成位移
 	const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
-	state.pos.x += fx * state.speed * dt;
-	state.pos.z += fz * state.speed * dt;
+	const rx = Math.cos(state.heading), rz = -Math.sin(state.heading);
+	state.pos.x += (fx * state.vf + rx * state.vr) * dt;
+	state.pos.z += (fz * state.vf + rz * state.vr) * dt;
 
 	// 赛道判定
 	const nr = nearestIndex(state.pos.x, state.pos.z);
-	if (nr.d > HALF - 0.6) {
-		if (Math.abs(state.speed) > 24) state.speed *= (1 - 2.4 * dt);
-		const over = nr.d - (HALF - 0.6);
-		state.speed *= (1 - Math.min(0.9, over / 4) * 2.4 * dt);
-		if (nr.d > HALF + 3.2) {
-			const p = samples[nr.i];
-			const dx = state.pos.x - p.x, dz = state.pos.z - p.z;
+	state.onTrack = nr.d < HALF - 0.4;
+	if (nr.d > HALF - 0.4) {
+		state.vf *= (1 - Math.min(1, (nr.d - HALF + 0.4) / 3) * 2.2 * dt);
+		if (nr.d > HALF + 3.0) {
+			const pp = samples[nr.i];
+			const dx = state.pos.x - pp.x, dz = state.pos.z - pp.z;
 			const dl = Math.hypot(dx, dz) || 1;
-			state.pos.x -= dx / dl * (nr.d - (HALF + 3.2));
-			state.pos.z -= dz / dl * (nr.d - (HALF + 3.2));
-			state.speed *= 0.35;
+			state.pos.x -= dx / dl * (nr.d - (HALF + 3.0));
+			state.pos.z -= dz / dl * (nr.d - (HALF + 3.0));
+			if (vAbs > 8) { state.vf *= 0.45; thud(); }
 		}
 	}
 
-	// 圈数
+	// 圈数/进度
 	if (raceState === 'racing') {
-		const progIdx = nr.i;
-		if (lastIndexPos > SAMPLE_N * 0.8 && progIdx < SAMPLE_N * 0.2) {
-			const lt = (performance.now() - lapStart) / 1000;
-			if (lapStart) { if (!bestLap || lt < bestLap) bestLap = lt; }
+		if (lastIndexPos > SAMPLE_N * 0.8 && nr.i < SAMPLE_N * 0.2) {
+			const lapTime = (performance.now() - lapStart) / 1000;
+			if (lapStart) {
+				myCar.lastLap = lapTime;
+				myCar.lapTimes.push(lapTime);
+				if (!myCar.best || lapTime < myCar.best) myCar.best = lapTime;
+				bestLap = myCar.best;
+			}
 			lapStart = performance.now();
 			myCar.lap++;
-			if (myCar.lap >= LAPS) {
+			if (myCar.lap >= LAPS && !finished) {
 				finished = true;
 				finishTime = (performance.now() - raceStart) / 1000;
-				const fin = document.getElementById('fin');
-				document.getElementById('finLines').innerHTML = '完赛时间 <b style="color:#ffd54f">' + finishTime.toFixed(2) + 's</b><br>最佳圈 ' + (bestLap ? bestLap.toFixed(2) + 's' : '--');
-				fin.style.display = 'block';
+				showResults();
 			}
 		}
-		lastIndexPos = progIdx;
+		lastIndexPos = nr.i;
 		myCar.prog = nr.i / SAMPLE_N;
 	}
 
-	// 车身动画
-	myMesh.position.set(state.pos.x, 0, state.pos.z);
-	myMesh.rotation.y = state.heading;
-	const wheels = myMesh.userData.wheels;
-	if (wheels) {
-		const spin = state.speed * dt * 2.6;
-		wheels.forEach((w, i) => {
-			w.rotation.x += spin;
-			if (i < 2) w.rotation.y = state.steer * 0.38;
+	// 档位/转速
+	state.gear = Math.max(1, Math.min(8, Math.floor(vAbs / 11) + 1));
+	state.rpm = 3500 + ((vAbs % 11) / 11) * 7500;
+	if (raceState !== 'racing' && !finished) state.rpm = 3500 + Math.abs(state.steer) * 800;
+
+	// 车身姿态
+	if (myMesh) {
+		myMesh.position.set(state.pos.x, 0, state.pos.z);
+		myMesh.rotation.y = state.heading;
+		myMesh.rotation.z = -state.steer * Math.min(1, vAbs / 40) * 0.05 - state.vr * 0.004;
+		const targetPitch = (brk && state.vf > 1) ? 0.035 : (thr ? -0.012 : 0);
+		myMesh.rotation.x += (targetPitch - myMesh.rotation.x) * Math.min(1, dt * 6);
+		const brakeOn = (brk && state.vf > 0.5) ? 2.4 : 0.25;
+		(myMesh.userData.brakeLights || []).forEach(b => {
+			b.material.emissiveIntensity += (brakeOn - b.material.emissiveIntensity) * Math.min(1, dt * 10);
 		});
+		const wheels = myMesh.userData.wheels;
+		if (wheels) {
+			const spin = state.vf * dt * 2.6;
+			wheels.forEach((w, i) => {
+				w.rotation.x += spin;
+				if (i < 2) w.rotation.y = state.steer * 0.35;
+			});
+		}
 	}
-	// 侧倾 + 俯仰 + 刹车灯
-	myMesh.rotation.z = -state.steer * Math.min(1, speedAbs / 40) * 0.05;
-	const targetPitch = (brk && state.speed > 1) ? 0.035 : (thr ? -0.012 : 0);
-	myMesh.rotation.x += (targetPitch - myMesh.rotation.x) * Math.min(1, dt * 6);
-	const brakeOn = (brk && state.speed > 0.5) ? 2.4 : 0.25;
-	(myMesh.userData.brakeLights || []).forEach(b => {
-		b.material.emissiveIntensity += (brakeOn - b.material.emissiveIntensity) * Math.min(1, dt * 10);
+}
+
+/* ================= AI 对手 ================= */
+function makeAI() {
+	const defs = [
+		{ name: 'AI·银箭', color: 0xd9dee6, accent: 0x22262e },
+		{ name: 'AI·青锋', color: 0x00c2a8, accent: 0xf2f2f2 },
+		{ name: 'AI·橙焰', color: 0xff8c42, accent: 0x1a1c22 }
+	];
+	defs.forEach((d, i) => {
+		const mesh = createCar(d.color, d.accent);
+		scene.add(mesh);
+		const sp = spawnPos(4 + i);
+		mesh.position.set(sp.x, 0, sp.z);
+		mesh.rotation.y = sp.a;
+		ais.push({ name: d.name, color: d.color, mesh, pos: new THREE.Vector3(sp.x, 0, sp.z), heading: sp.a, v: 0, lap: 0, prog: 0, lastIdx: sp.idx, done: false, time: 0 });
+	});
+}
+
+function updateAI(dt) {
+	if (raceState !== 'racing' && raceState !== 'countdown') return;
+	ais.forEach(ai => {
+		if (ai.done) { ai.mesh.position.copy(ai.pos); return; }
+		if (raceState === 'countdown') { ai.mesh.position.copy(ai.pos); return; }
+		const idx = ai.lastIdx;
+		const look = (idx + 10 + Math.floor(Math.abs(ai.v) * 0.18)) % SAMPLE_N;
+		const tp = samples[look];
+		const targetAngle = Math.atan2(tp.x - ai.pos.x, tp.z - ai.pos.z);
+		let da = targetAngle - ai.heading;
+		while (da > Math.PI) da -= Math.PI * 2;
+		while (da < -Math.PI) da += Math.PI * 2;
+		// 弯道减速
+		const aheadIdx = (idx + 38) % SAMPLE_N;
+		const t1 = tangents[idx], t2 = tangents[aheadIdx];
+		const curveDiff = Math.abs(Math.atan2(t1.x, t1.z) - Math.atan2(t2.x, t2.z));
+		const maxV = Math.max(28, 82 - curveDiff * 26);
+		const targetV = Math.min(maxV, Math.abs(ai.v) + 30);
+		ai.v += (targetV - Math.abs(ai.v)) * Math.min(1, dt * 1.6);
+		ai.heading += Math.max(-1.6, Math.min(1.6, da * 3.2)) * dt * Math.min(1, ai.v / 8);
+		ai.pos.x += Math.sin(ai.heading) * ai.v * dt;
+		ai.pos.z += Math.cos(ai.heading) * ai.v * dt;
+		// 限制在赛道内
+		const nr = nearestIndex(ai.pos.x, ai.pos.z);
+		ai.lastIdx = nr.i;
+		if (nr.d > HALF - 1.5) {
+			const pp = samples[nr.i];
+			const dx = ai.pos.x - pp.x, dz = ai.pos.z - pp.z;
+			const dl = Math.hypot(dx, dz) || 1;
+			ai.pos.x -= dx / dl * (nr.d - (HALF - 1.5));
+			ai.pos.z -= dz / dl * (nr.d - (HALF - 1.5));
+			ai.v *= 0.985;
+		}
+		ai.mesh.position.set(ai.pos.x, 0, ai.pos.z);
+		ai.mesh.rotation.y = ai.heading;
+		// AI 圈数
+		const prev = ai.prevIdx === undefined ? nr.i : ai.prevIdx;
+		if (prev > SAMPLE_N * 0.8 && nr.i < SAMPLE_N * 0.2) {
+			ai.lap++;
+			if (ai.lap >= LAPS) { ai.done = true; ai.time = (performance.now() - raceStart) / 1000; }
+		}
+		ai.prevIdx = nr.i;
+		ai.prog = nr.i / SAMPLE_N;
+	});
+}
+
+/* ================= 胎痕/烟雾 ================= */
+const skidPool = [];
+const smokePool = [];
+(function initEffects() {
+	const geo = new THREE.PlaneGeometry(0.28, 1.0);
+	const mat = new THREE.MeshBasicMaterial({ color: 0x050505, transparent: true, opacity: 0.45, depthWrite: false });
+	for (let i = 0; i < 260; i++) {
+		const m = new THREE.Mesh(geo, mat);
+		m.rotation.x = -Math.PI / 2;
+		m.visible = false;
+		scene.add(m);
+		skidPool.push(m);
+	}
+	const sGeo = new THREE.SphereGeometry(0.25, 6, 5);
+	const sMat = new THREE.MeshBasicMaterial({ color: 0xcfd8e3, transparent: true, opacity: 0.35, depthWrite: false });
+	for (let i = 0; i < 70; i++) {
+		const m = new THREE.Mesh(sGeo, sMat);
+		m.visible = false;
+		scene.add(m);
+		smokePool.push({ mesh: m, life: 0, vy: 0 });
+	}
+})();
+let skidIdx = 0, smokeIdx = 0, emitAcc = 0;
+function emitEffects(dt) {
+	if (!myMesh || raceState !== 'racing' || finished) return;
+	const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
+	const rx = Math.cos(state.heading), rz = -Math.sin(state.heading);
+	if (state.slip > 0.22 && Math.abs(state.vf) > 12) {
+		emitAcc += dt;
+		if (emitAcc > 0.03) {
+			emitAcc = 0;
+			[-1, 1].forEach(side => {
+				const m = skidPool[skidIdx++ % skidPool.length];
+				m.visible = true;
+				m.position.set(state.pos.x - fx * 1.4 + rx * side * 0.85, 0.025, state.pos.z - fz * 1.4 + rz * side * 0.85);
+				m.rotation.z = -state.heading;
+			});
+			const s = smokePool[smokeIdx++ % smokePool.length];
+			s.mesh.visible = true;
+			s.mesh.position.set(state.pos.x - fx * 1.6, 0.3, state.pos.z - fz * 1.6);
+			s.life = 0.9;
+			s.vy = 0.9;
+		}
+	}
+	if (!state.onTrack && Math.abs(state.vf) > 8) {
+		if (Math.random() < 0.35) {
+			const s = smokePool[smokeIdx++ % smokePool.length];
+			s.mesh.visible = true;
+			s.mesh.material.color.setHex(0xb9a583);
+			s.mesh.position.set(state.pos.x - fx * 1.5, 0.25, state.pos.z - fz * 1.5);
+			s.life = 0.7;
+			s.vy = 0.7;
+		}
+	}
+	smokePool.forEach(s => {
+		if (!s.mesh.visible) return;
+		s.life -= dt;
+		if (s.life <= 0) { s.mesh.visible = false; return; }
+		s.mesh.position.y += s.vy * dt;
+		s.mesh.scale.setScalar(1 + (0.9 - s.life) * 1.4);
 	});
 }
 
@@ -1167,24 +1374,40 @@ let camInitialized = false;
 function updateCamera(dt) {
 	if (!myCar) return;
 	const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
-	const speedAbs = Math.abs(state.speed);
-	const fov = 56 + speedAbs * 0.08;
-	camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
-	camera.updateProjectionMatrix();
-	if (camMode === 'chase') {
+	const speedAbs = Math.abs(state.vf);
+	const mode = CAM_MODES[camMode];
+	let fov = 56;
+	if (mode === 'chase') {
 		const back = 4.2 + speedAbs * 0.010;
 		camPos.set(state.pos.x - fx * back, 1.95 + speedAbs * 0.004, state.pos.z - fz * back);
 		camTarget.set(state.pos.x + fx * 6.5, 1.05, state.pos.z + fz * 6.5);
-	} else {
+		fov = 56 + speedAbs * 0.08;
+	} else if (mode === 'far') {
+		const back = 8.5 + speedAbs * 0.02;
+		camPos.set(state.pos.x - fx * back, 3.4 + speedAbs * 0.006, state.pos.z - fz * back);
+		camTarget.set(state.pos.x + fx * 9, 1.1, state.pos.z + fz * 9);
+		fov = 60 + speedAbs * 0.09;
+	} else if (mode === 'cockpit') {
 		camPos.set(state.pos.x + fx * 0.3, 1.18, state.pos.z + fz * 0.3);
-		camTarget.set(state.pos.x + fx * 22, 1.15, state.pos.z + fz * 22);
+		camTarget.set(state.pos.x + fx * 26, 1.15, state.pos.z + fz * 26);
+		fov = 66 + speedAbs * 0.06;
+	} else if (mode === 'hood') {
+		camPos.set(state.pos.x + fx * 1.6, 0.95, state.pos.z + fz * 1.6);
+		camTarget.set(state.pos.x + fx * 24, 0.9, state.pos.z + fz * 24);
+		fov = 68 + speedAbs * 0.06;
+	} else {
+		camPos.set(state.pos.x - fx * 2.6, 1.6, state.pos.z - fz * 2.6);
+		camTarget.set(state.pos.x + fx * 16, 1.0, state.pos.z + fz * 16);
+		fov = 58 + speedAbs * 0.08;
 	}
-	const k = camInitialized ? Math.min(1, dt * (camMode === 'chase' ? 7 : 18)) : 1;
+	camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+	camera.updateProjectionMatrix();
+	const k = camInitialized ? Math.min(1, dt * (mode === 'chase' ? 9 : 16)) : 1;
 	camInitialized = true;
 	camera.position.lerp(camPos, k);
 	camTarget.lerp(camTarget, k * 0.9);
 	if (speedAbs > 4) {
-		const shake = Math.min(1, speedAbs / MAX_SPEED) * 0.035;
+		const shake = Math.min(1, speedAbs / MAX_SPEED) * 0.03;
 		camera.position.x += (Math.random() - 0.5) * shake;
 		camera.position.y += (Math.random() - 0.5) * shake * 0.6;
 	}
@@ -1194,6 +1417,80 @@ function updateCamera(dt) {
 	sun.target.position.copy(state.pos);
 	sky.position.copy(camera.position);
 }
+
+/* ================= 音效 ================= */
+let audioCtx = null, engOsc = null, engOsc2 = null, engFilter = null, engGain = null;
+let skidGain = null, windGain = null, masterGain = null;
+let soundOn = true;
+function initAudio() {
+	if (audioCtx) return;
+	try {
+		audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+		masterGain = audioCtx.createGain(); masterGain.gain.value = 0.9; masterGain.connect(audioCtx.destination);
+		engOsc = audioCtx.createOscillator(); engOsc.type = 'sawtooth';
+		engOsc2 = audioCtx.createOscillator(); engOsc2.type = 'square';
+		engFilter = audioCtx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 700;
+		engGain = audioCtx.createGain(); engGain.gain.value = 0;
+		engOsc.connect(engFilter); engOsc2.connect(engFilter);
+		engFilter.connect(engGain); engGain.connect(masterGain);
+		engOsc.start(); engOsc2.start();
+		// 胎噪
+		const noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+		const nd = noiseBuf.getChannelData(0);
+		for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+		const skidSrc = audioCtx.createBufferSource(); skidSrc.buffer = noiseBuf; skidSrc.loop = true;
+		const skidFilter = audioCtx.createBiquadFilter(); skidFilter.type = 'bandpass'; skidFilter.frequency.value = 1800; skidFilter.Q.value = 1.2;
+		skidGain = audioCtx.createGain(); skidGain.gain.value = 0;
+		skidSrc.connect(skidFilter); skidFilter.connect(skidGain); skidGain.connect(masterGain);
+		skidSrc.start();
+		// 风噪
+		const windSrc = audioCtx.createBufferSource(); windSrc.buffer = noiseBuf; windSrc.loop = true;
+		const windFilter = audioCtx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 500;
+		windGain = audioCtx.createGain(); windGain.gain.value = 0;
+		windSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(masterGain);
+		windSrc.start();
+	} catch (e) { }
+}
+function updateAudio() {
+	if (!audioCtx || !myCar) return;
+	const t = audioCtx.currentTime;
+	const v = Math.min(1, Math.abs(state.vf) / MAX_SPEED);
+	const rpm = Math.max(3000, state.rpm);
+	engOsc.frequency.setTargetAtTime(28 + (rpm / 11000) * 150, t, 0.03);
+	engOsc2.frequency.setTargetAtTime(14 + (rpm / 11000) * 76, t, 0.03);
+	engFilter.frequency.setTargetAtTime(350 + v * 2200, t, 0.04);
+	engGain.gain.setTargetAtTime(soundOn ? (0.015 + v * 0.03 + (state.drs > 0 ? 0.012 : 0)) : 0, t, 0.1);
+	if (skidGain) skidGain.gain.setTargetAtTime(soundOn ? Math.min(0.09, state.slip * 0.14) : 0, t, 0.05);
+	if (windGain) windGain.gain.setTargetAtTime(soundOn ? Math.pow(v, 2) * 0.05 : 0, t, 0.08);
+}
+function beep(freq, dur) {
+	if (!audioCtx) return;
+	try {
+		const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+		o.type = 'square'; o.frequency.value = freq;
+		g.gain.value = 0.06;
+		o.connect(g); g.connect(masterGain);
+		o.start(); o.stop(audioCtx.currentTime + (dur || 0.1));
+	} catch (e) { }
+}
+let lastThud = 0;
+function thud() {
+	if (!audioCtx || performance.now() - lastThud < 300) return;
+	lastThud = performance.now();
+	try {
+		const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+		o.type = 'triangle'; o.frequency.setValueAtTime(120, audioCtx.currentTime);
+		o.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 0.18);
+		g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+		g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+		o.connect(g); g.connect(masterGain); o.start(); o.stop(audioCtx.currentTime + 0.22);
+	} catch (e) { }
+}
+document.getElementById('sndBtn').addEventListener('click', function () {
+	soundOn = !soundOn;
+	this.textContent = soundOn ? '声音' : '静音';
+});
+window.addEventListener('pointerdown', function () { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }, { passive: true });
 
 /* ================= 网络 ================= */
 const connEl = document.getElementById('conn');
@@ -1205,9 +1502,9 @@ function sync() {
 		body: JSON.stringify({
 			room, slot: String(mySlot), name,
 			x: +state.pos.x.toFixed(2), y: +state.pos.z.toFixed(2),
-			a: +state.heading.toFixed(3), v: +state.speed.toFixed(1),
+			a: +state.heading.toFixed(3), v: +state.vf.toFixed(1),
 			lap: myCar.lap, prog: +(myCar.prog || 0).toFixed(3),
-			best: bestLap ? +bestLap.toFixed(2) : 0, done: finished
+			best: myCar.best ? +myCar.best.toFixed(2) : 0, done: finished
 		})
 	}).then(r => r.json()).then(res => {
 		if (!res || !res.ok) return;
@@ -1230,6 +1527,101 @@ function sync() {
 	}).catch(() => { connEl.textContent = '网络错误'; });
 }
 
+/* ================= 排名/结算 ================= */
+function standings() {
+	const arr = [{ name, me: true, lap: myCar ? myCar.lap : 0, prog: myCar ? (myCar.prog || 0) : 0, done: finished, time: finishTime }];
+	ais.forEach(ai => arr.push({ name: ai.name, me: false, lap: ai.lap, prog: ai.prog, done: ai.done, time: ai.time }));
+	Object.keys(remotes).forEach(k => {
+		const r = remotes[k];
+		arr.push({ name: r.name || ('车手' + k), me: false, lap: r.lap || 0, prog: r.prog || 0, done: r.done, time: 0 });
+	});
+	arr.sort((a, b) => {
+		if (a.done && b.done) return a.time - b.time;
+		if (a.done) return -1;
+		if (b.done) return 1;
+		return (b.lap * 10 + b.prog) - (a.lap * 10 + a.prog);
+	});
+	return arr;
+}
+function myPosition() {
+	const arr = standings();
+	for (let i = 0; i < arr.length; i++) if (arr[i].me) return { pos: i + 1, total: arr.length };
+	return { pos: 1, total: arr.length };
+}
+
+/* ================= HUD ================= */
+const speedEl = document.getElementById('speed');
+const linesEl = document.getElementById('lines');
+const boardEl = document.getElementById('board');
+function fmt(t) { return t ? t.toFixed(2) : '--'; }
+function updateHUD() {
+	if (!myCar) return;
+	speedEl.innerHTML = Math.round(Math.abs(state.vf) * 3.6) + '<small> km/h</small>';
+	const lap = Math.min(LAPS, myCar.lap + 1);
+	const pos = myPosition();
+	const rpmPct = Math.min(100, ((state.rpm - 3000) / 8500) * 100);
+	linesEl.innerHTML =
+		'档位 <b>' + state.gear + '</b>' +
+		'<div style="width:190px;height:7px;border-radius:4px;background:rgba(255,255,255,.15);margin:4px 0 6px;overflow:hidden">' +
+		'<div style="height:100%;width:' + rpmPct + '%;background:linear-gradient(90deg,#33dd88,#ffd54f,#ff5252)"></div></div>' +
+		'圈数 <b>' + lap + '/' + LAPS + '</b>　位置 <b>P' + pos.pos + '/' + pos.total + '</b><br>' +
+		'本圈 <b>' + fmt((raceState === 'racing' && !finished) ? (performance.now() - lapStart) / 1000 : (myCar.lastLap || 0)) + '</b>　上圈 <b>' + fmt(myCar.lastLap) + '</b>　最佳 <b>' + fmt(myCar.best) + '</b>' +
+		(state.drs > 0 ? '<br><span style="color:#7ed957">DRS 开启</span>' : (state.drsCd > 0 ? '<br><span style="opacity:.5">DRS 冷却 ' + state.drsCd.toFixed(1) + 's</span>' : '<br><span style="color:#7cc4ff">DRS 就绪（K）</span>'));
+	boardEl.innerHTML = standings().map((x, i) => {
+		const medal = i === 0 ? '🥇 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : ''));
+		return '<div class="' + (x.me ? 'me' : '') + '">' + medal + 'P' + (i + 1) + ' ' + x.name + (x.done ? ' 🏁' : '') + '</div>';
+	}).join('');
+	drawMinimap();
+}
+
+/* ================= 小地图 ================= */
+const mm = document.getElementById('minimap');
+const mctx = mm.getContext('2d');
+function drawMinimap() {
+	const W = mm.width, H = mm.height;
+	mctx.clearRect(0, 0, W, H);
+	let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+	samples.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); });
+	const pad = 14;
+	const s = Math.min((W - pad * 2) / (maxX - minX), (H - pad * 2) / (maxZ - minZ));
+	const ox = (W - (maxX - minX) * s) / 2, oz = (H - (maxZ - minZ) * s) / 2;
+	const mx = x => ox + (x - minX) * s;
+	const mz = z => oz + (z - minZ) * s;
+	mctx.strokeStyle = 'rgba(210,225,245,.55)';
+	mctx.lineWidth = 4;
+	mctx.beginPath();
+	samples.forEach((p, i) => { if (i === 0) mctx.moveTo(mx(p.x), mz(p.z)); else mctx.lineTo(mx(p.x), mz(p.z)); });
+	mctx.closePath(); mctx.stroke();
+	ais.forEach(ai => {
+		mctx.fillStyle = '#' + ai.color.toString(16).padStart(6, '0');
+		mctx.beginPath(); mctx.arc(mx(ai.pos.x), mz(ai.pos.z), 3.4, 0, Math.PI * 2); mctx.fill();
+	});
+	Object.keys(remotes).forEach(k => {
+		const r = remotes[k];
+		mctx.fillStyle = '#' + (SLOT_COLORS[Number(k) - 1] || 0xffffff).toString(16).padStart(6, '0');
+		mctx.beginPath(); mctx.arc(mx(r.mesh.position.x), mz(r.mesh.position.z), 3.4, 0, Math.PI * 2); mctx.fill();
+	});
+	if (myCar) {
+		mctx.fillStyle = '#fff';
+		mctx.beginPath(); mctx.arc(mx(state.pos.x), mz(state.pos.z), 4.6, 0, Math.PI * 2); mctx.fill();
+	}
+}
+
+/* ================= 结算 ================= */
+function showResults() {
+	const arr = standings();
+	const fin = document.getElementById('fin');
+	const rows = arr.map((x, i) => {
+		const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : 'P' + (i + 1)));
+		return medal + ' ' + x.name + (x.done ? ' — ' + x.time.toFixed(2) + 's' : '') + (x.me ? '（你）' : '');
+	}).join('<br>');
+	document.getElementById('finLines').innerHTML =
+		rows + '<br><br>完赛时间 <b style="color:#ffd54f">' + finishTime.toFixed(2) + 's</b><br>' +
+		'最佳圈 <b>' + (myCar.best ? myCar.best.toFixed(2) + 's' : '--') + '</b><br>' +
+		'<span style="opacity:.6;font-size:13px">按 R 重新开始</span>';
+	fin.style.display = 'block';
+}
+
 /* ================= 渲染循环 ================= */
 let lastT = performance.now();
 function updateRemotes(dt) {
@@ -1246,6 +1638,8 @@ function loop(now) {
 	const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
 	lastT = now;
 	updatePhysics(dt);
+	updateAI(dt);
+	emitEffects(dt);
 	updateRemotes(dt);
 	updateCamera(dt);
 	updateAudio();
@@ -1255,114 +1649,7 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-/* ================= HUD ================= */
-const speedEl = document.getElementById('speed');
-const linesEl = document.getElementById('lines');
-const boardEl = document.getElementById('board');
-function fmt(t) { return t ? t.toFixed(2) : '--'; }
-function updateHUD() {
-	if (!myCar) return;
-	speedEl.innerHTML = Math.round(Math.abs(state.speed) * 3.6) + '<small> km/h</small>';
-	const lap = Math.min(LAPS, (myCar.lap || 0) + 1);
-	linesEl.innerHTML = '圈数 <b>' + lap + '/' + LAPS + '</b>　最佳圈 <b>' + fmt(bestLap) + '</b>';
-	const all = [{ slot: mySlot, name, lap: myCar.lap || 0, prog: myCar.prog || 0, done: finished, time: finishTime, me: true }];
-	Object.keys(remotes).forEach(k => {
-		const r = remotes[k];
-		all.push({ slot: Number(k), name: r.name || ('车手' + k), lap: r.lap || 0, prog: r.prog || 0, done: r.done, time: 0 });
-	});
-	all.sort((a, b) => {
-		if (a.done && b.done) return a.time - b.time;
-		if (a.done) return -1;
-		if (b.done) return 1;
-		return (b.lap * 10 + b.prog) - (a.lap * 10 + a.prog);
-	});
-	boardEl.innerHTML = all.map((x, i) => {
-		const medal = i === 0 ? '🥇 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : ''));
-		return '<div class="' + (x.me ? 'me' : '') + '">' + medal + 'P' + (i + 1) + ' ' + x.name + (x.done ? ' 🏁' : '') + '</div>';
-	}).join('');
-	drawMinimap();
-}
-
-/* ================= 小地图 ================= */
-const mm = document.getElementById('minimap');
-const mctx = mm.getContext('2d');
-function drawMinimap() {
-	const W = mm.width, H = mm.height;
-	mctx.clearRect(0, 0, W, H);
-	let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-	samples.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); });
-	const pad = 14;
-	const sx = (W - pad * 2) / (maxX - minX), sz = (H - pad * 2) / (maxZ - minZ);
-	const s = Math.min(sx, sz);
-	const ox = (W - (maxX - minX) * s) / 2, oz = (H - (maxZ - minZ) * s) / 2;
-	const mx = x => ox + (x - minX) * s;
-	const mz = z => oz + (z - minZ) * s;
-	mctx.strokeStyle = 'rgba(210,225,245,.55)';
-	mctx.lineWidth = 4;
-	mctx.beginPath();
-	samples.forEach((p, i) => { if (i === 0) mctx.moveTo(mx(p.x), mz(p.z)); else mctx.lineTo(mx(p.x), mz(p.z)); });
-	mctx.closePath(); mctx.stroke();
-	Object.keys(remotes).forEach(k => {
-		const r = remotes[k];
-		mctx.fillStyle = '#' + (SLOT_COLORS[Number(k) - 1] || 0xffffff).toString(16).padStart(6, '0');
-		mctx.beginPath(); mctx.arc(mx(r.mesh.position.x), mz(r.mesh.position.z), 3.6, 0, Math.PI * 2); mctx.fill();
-	});
-	if (myCar) {
-		mctx.fillStyle = '#fff';
-		mctx.beginPath(); mctx.arc(mx(state.pos.x), mz(state.pos.z), 4.4, 0, Math.PI * 2); mctx.fill();
-	}
-}
-
-/* ================= 引擎声 ================= */
-let audioCtx = null, engOsc = null, engOsc2 = null, engFilter = null, engGain = null;
-let soundOn = true;
-function initAudio() {
-	if (audioCtx) return;
-	try {
-		audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-		engOsc = audioCtx.createOscillator(); engOsc.type = 'sawtooth';
-		engOsc2 = audioCtx.createOscillator(); engOsc2.type = 'square';
-		engFilter = audioCtx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 700;
-		engGain = audioCtx.createGain(); engGain.gain.value = 0;
-		engOsc.connect(engFilter); engOsc2.connect(engFilter);
-		engFilter.connect(engGain); engGain.connect(audioCtx.destination);
-		engOsc.start(); engOsc2.start();
-	} catch (e) { }
-}
-function updateAudio() {
-	if (!audioCtx || !myCar) return;
-	const v = Math.min(1, Math.abs(state.speed) / MAX_SPEED);
-	const rpm = 46 + v * 195;
-	const t = audioCtx.currentTime;
-	engOsc.frequency.setTargetAtTime(rpm, t, 0.04);
-	engOsc2.frequency.setTargetAtTime(rpm * 0.5 + 3, t, 0.04);
-	engFilter.frequency.setTargetAtTime(380 + v * 1900, t, 0.04);
-	engGain.gain.setTargetAtTime(soundOn ? (0.018 + v * 0.03) : 0, t, 0.12);
-}
-document.getElementById('sndBtn').addEventListener('click', function () {
-	soundOn = !soundOn;
-	this.textContent = soundOn ? '声音' : '静音';
-});
-window.addEventListener('pointerdown', function () { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }, { passive: true });
-
 /* ================= 大厅 ================= */
-let teamIdx = 0;
-(function buildColors() {
-	const box = document.getElementById('colors');
-	const cols = ['#ff3b30', '#2f7fe0', '#ffcc00', '#34c759', '#ff6fa8', '#9b6bff'];
-	cols.forEach((c, i) => {
-		const el = document.createElement('i');
-		el.style.background = c;
-		if (i === 0) el.className = 'sel';
-		el.addEventListener('click', () => {
-			teamIdx = i;
-			[...box.children].forEach(x => x.className = '');
-			el.className = 'sel';
-		});
-		box.appendChild(el);
-	});
-})();
-
 function join() {
 	name = (document.getElementById('nick').value || '车手').trim().slice(0, 8) || '车手';
 	room = (document.getElementById('room').value || 'F1').trim().slice(0, 10) || 'F1';
@@ -1381,12 +1668,11 @@ function join() {
 }
 function startGame() {
 	initAudio();
-	myCar = { lap: 0, prog: 0 };
+	myCar = { lap: 0, prog: 0, lapTimes: [], lastLap: 0, best: 0 };
 	myMesh = createCar(SLOT_COLORS[mySlot - 1], SLOT_ACCENTS[mySlot - 1]);
 	scene.add(myMesh);
+	makeAI();
 	spawn();
-	myMesh.position.set(state.pos.x, 0, state.pos.z);
-	myMesh.rotation.y = state.heading;
 	setInterval(sync, 100);
 	sync();
 }
@@ -1402,11 +1688,17 @@ document.getElementById('room').addEventListener('keydown', e => { if (e.key ===
 	el.addEventListener('pointerleave', () => { touch[key] = false; });
 });
 
+function fireLeave() {
+	try { navigator.sendBeacon('/cgi-bin/n5000-f1', JSON.stringify({ room: room, slot: String(mySlot), leave: true })); } catch (e) { }
+}
+window.addEventListener('beforeunload', function () { if (myCar) fireLeave(); });
+
 // 测试自动进入
 try {
 	const q = new URLSearchParams(location.search);
 	if (q.get('auto') === '1') setTimeout(join, 400);
 } catch (e) { }
 </script>
+
 </body>
 </html>
