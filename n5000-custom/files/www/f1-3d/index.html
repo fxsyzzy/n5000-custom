@@ -50,6 +50,7 @@ canvas#gl{display:block;width:100%;height:100%}
 <body>
 <div id="app">
   <canvas id="gl"></canvas>
+<div id="errbar" style="display:none;position:absolute;left:0;right:0;top:0;z-index:99;background:#b71c1c;color:#fff;font:12px/1.6 sans-serif;padding:8px 12px;white-space:pre-wrap"></div>
   <div id="top"><b>FORMULA 3D</b><span id="conn" style="opacity:.7">未连接</span><span class="sp"></span><button id="camBtn">视角 C</button><button id="restart">重开 R</button></div>
   <div id="hud"><div id="speed">0<small> km/h</small></div><div class="lines" id="lines"></div></div>
   <div id="board"></div>
@@ -79,12 +80,26 @@ canvas#gl{display:block;width:100%;height:100%}
     </div>
   </div>
 </div>
+<script>
+window.__err = function (msg) {
+	var el = document.getElementById('errbar');
+	if (!el) return;
+	el.style.display = 'block';
+	el.textContent = String(msg).slice(0, 500);
+};
+window.addEventListener('error', function (e) { window.__err('JS错误: ' + (e.message || e) + ' @' + (e.filename || '') + ':' + (e.lineno || '')); });
+window.addEventListener('unhandledrejection', function (e) { window.__err('Promise错误: ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 
 /* ================= 基础 ================= */
 const canvas = document.getElementById('gl');
+try {
+	const testCtx = canvas.getContext('webgl2') || canvas.getContext('webgl');
+	if (!testCtx) { window.__err('浏览器不支持 WebGL，无法运行 3D 游戏（请用 Chrome/Edge）'); throw new Error('no webgl'); }
+} catch (e) { window.__err('WebGL 初始化失败: ' + e.message); }
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
 renderer.shadowMap.enabled = true;
