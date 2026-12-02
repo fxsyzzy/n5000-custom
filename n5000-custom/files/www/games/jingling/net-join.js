@@ -60,6 +60,7 @@ Array.prototype.forEach.call(document.querySelectorAll('#ctrl button'), function
 function connect() {
 	ROOM = (roomEl.value || '').trim().replace(/[^0-9\-]/g, '').slice(0, 8);
 	if (!ROOM) { toast('请输入主控端给你的联机码'); return; }
+	if (ROOM.indexOf('-') < 0) { toast('请输入完整联机码，例如 1234-2（-2/-3/-4 对应玩家2/3/4）'); joinBtn.disabled = false; joinBtn.textContent = '加入对局'; return; }
 	joinBtn.disabled = true; joinBtn.textContent = '连接中…';
 	setStatus('正在寻找主控端…');
 
