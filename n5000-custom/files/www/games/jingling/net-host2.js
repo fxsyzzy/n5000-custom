@@ -1,0 +1,198 @@
+/* 精灵勇者物语 · 局域网联机主控端（HTTP 轮询版，无需 WebRTC）
+ * 主控端：每秒约 8 帧上传画面 + 轮询各玩家输入；加入端只负责看画面和发按键。
+ * 频道：联机码-2/-3/-4 对应玩家2/3/4
+ */
+(function () {
+'use strict';
+
+var ROOM = String(1000 + Math.floor(Math.random() * 9000));
+var slots = { 2: {}, 3: {}, 4: {} };
+for (var s = 2; s <= 4; s++) slots[s] = { code: ROOM + '-' + s, prev: {}, seen: 0, last: 0 };
+var running = false;
+var mountNote = '未连接游戏实例';
+var sentFrames = 0, recvInputs = 0;
+
+/* ---------- 面板（打开即显示联机码） ---------- */
+var panel = document.createElement('div');
+panel.style.cssText = 'position:fixed;top:10px;right:10px;z-index:999999;background:rgba(8,14,26,.95);color:#e8f2ff;' +
+	'font:12px/1.6 -apple-system,Segoe UI,sans-serif;padding:12px 14px;border-radius:12px;' +
+	'border:1px solid rgba(120,200,255,.35);max-width:310px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+var titleEl = document.createElement('div');
+titleEl.textContent = '🎮 联机 · 主控端（HTTP 版）';
+titleEl.style.cssText = 'font-weight:700;margin-bottom:6px';
+panel.appendChild(titleEl);
+var statusEl = document.createElement('div');
+statusEl.style.cssText = 'opacity:.9;color:#ffe082';
+panel.appendChild(statusEl);
+var codeEl = document.createElement('div');
+codeEl.style.cssText = 'margin:8px 0 4px;line-height:2';
+panel.appendChild(codeEl);
+var hpEl = document.createElement('div');
+hpEl.style.cssText = 'margin-top:6px;opacity:.75;font-size:11.5px;line-height:1.7';
+panel.appendChild(hpEl);
+var startBtn = document.createElement('button');
+startBtn.textContent = '开启联机';
+startBtn.style.cssText = 'width:100%;padding:8px;border-radius:8px;border:0;cursor:pointer;' +
+	'background:linear-gradient(180deg,#4da3ff,#2f7fe0);color:#fff;font-weight:700;margin-top:6px';
+panel.appendChild(startBtn);
+var tipEl = document.createElement('div');
+tipEl.textContent = '点联机码可复制「加入链接」，对方用浏览器打开即可（微信用系统浏览器）。';
+tipEl.style.cssText = 'opacity:.55;margin-top:8px;font-size:11px';
+panel.appendChild(tipEl);
+document.body.appendChild(panel);
+
+window.addEventListener('error', function (e) {
+	statusEl.textContent = '脚本错误：' + (e && e.message ? e.message : '未知');
+	statusEl.style.color = '#ff8a8a';
+});
+
+function setStatus(t, bad) { statusEl.textContent = t; statusEl.style.color = bad ? '#ff8a8a' : '#ffe082'; }
+
+/* ---------- 游戏挂载 ---------- */
+var NET_KEYS = {
+	3: { left: 'KeyZ', right: 'KeyX', jump: 'KeyC', attack: 'KeyV', skill1: 'KeyQ', skill2: 'KeyE', inter: 'KeyR' },
+	4: { left: 'Digit4', right: 'Digit5', jump: 'Digit6', attack: 'Digit7', skill1: 'Digit8', skill2: 'Digit9', inter: 'KeyT' }
+};
+
+function mount() {
+	try {
+		if (typeof Game === 'undefined' || typeof Player === 'undefined') { mountNote = '游戏脚本未就绪'; return false; }
+		if (!KEYS.net3) { KEYS.net3 = NET_KEYS[3]; KEYS.net4 = NET_KEYS[4]; }
+		if (!Game.prototype.__netPatched) {
+			var origInit = Game.prototype.init;
+			Game.prototype.init = function (o) {
+				o = Object.assign({}, o || {}, { mode: 2 });
+				origInit.call(this, o);
+				window.__NET_GAME = this;
+			};
+			Game.prototype.__netPatched = true;
+		}
+		if (typeof game !== 'undefined' && game) window.__NET_GAME = game;
+		mountNote = '已连接游戏';
+		return true;
+	} catch (e) { mountNote = '挂载失败：' + e.message; return false; }
+}
+mount();
+
+function netGame() { return window.__NET_GAME || null; }
+function gameReady() { var g = netGame(); return !!(g && g.state === 'playing' && document.querySelector('canvas')); }
+
+function playerFor(slot) {
+	var g = netGame(); if (!g || !g.players) return null;
+	if (slot === 2) return g.players[1] || null;
+	var idx = slot - 1;
+	if (g.players[idx]) return g.players[idx];
+	for (var i = g.players.length; i <= idx; i++) {
+		var usedCls = g.players.map(function (q) { return q.cls && q.cls.id; });
+		var usedSp = g.players.map(function (q) { return q.spirit && q.spirit.id; });
+		var clsIds = Object.keys(CLASSES).filter(function (id) { return usedCls.indexOf(id) < 0; });
+		var spIds = Object.keys(SPIRITS).filter(function (id) { return usedSp.indexOf(id) < 0; });
+		var p = new Player(g, i, clsIds[0] || 'warrior', spIds[0] || 'fox', null, 140 + i * 45);
+		Object.defineProperty(p, 'map', { value: (i === 2 ? KEYS.net3 : KEYS.net4), writable: true, configurable: true });
+		g.players.push(p);
+	}
+	return g.players[idx];
+}
+function keyMapFor(slot) { return slot === 2 ? KEYS.p2 : (slot === 3 ? KEYS.net3 : KEYS.net4); }
+
+/* ---------- 画面帧上传 ---------- */
+var offCv = document.createElement('canvas');
+offCv.width = 800; offCv.height = 450;
+var offCtx = offCv.getContext('2d');
+
+function postFrame() {
+	if (!running) return;
+	if (!gameReady()) return;
+	var cv = document.querySelector('canvas');
+	if (!cv) return;
+	try {
+		offCtx.drawImage(cv, 0, 0, offCv.width, offCv.height);
+		var data = offCv.toDataURL('image/jpeg', 0.55).split(',')[1];
+		fetch('/cgi-bin/n5000-netsync', {
+			method: 'POST', cache: 'no-store',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ action: 'frame', room: ROOM, data: data })
+		}).then(function () { sentFrames++; }).catch(function () { });
+	} catch (e) { }
+}
+
+/* ---------- 输入轮询 ---------- */
+function applySlot(slot, state) {
+	try {
+		var map = keyMapFor(slot);
+		var prev = slots[slot].prev || {};
+		if (slot >= 3 && Object.keys(state).some(function (k) { return state[k]; })) playerFor(slot);
+		Object.keys(map).forEach(function (action) {
+			var now = !!state[action];
+			var was = !!prev[action];
+			if (now === was) return;
+			var code = map[action];
+			if (now) {
+				keys[code] = true;
+				if (action !== 'left' && action !== 'right') pressed.add(code);
+			} else {
+				keys[code] = false;
+			}
+		});
+		slots[slot].prev = state;
+	} catch (e) { }
+}
+
+function pollInputs() {
+	if (!running) return;
+	fetch('/cgi-bin/n5000-netsync?action=inputs&room=' + encodeURIComponent(ROOM) + '&t=' + Date.now(), { cache: 'no-store' })
+		.then(function (r) { return r.json(); })
+		.then(function (res) {
+			if (!res || !res.ok) return;
+			recvInputs++;
+			var inputs = res.inputs || {};
+			[2, 3, 4].forEach(function (slot) {
+				var st = inputs[String(slot)];
+				if (st) { slots[slot].seen = Date.now(); applySlot(slot, st); }
+			});
+		}).catch(function () { });
+}
+
+/* ---------- 面板刷新 ---------- */
+function joinLink(code) {
+	return location.origin + location.pathname.replace('net2.html', 'net-join2.html') + '?room=' + code;
+}
+function updatePanel() {
+	var lines = [];
+	[2, 3, 4].forEach(function (slot) {
+		var online = Date.now() - (slots[slot].seen || 0) < 4000;
+		lines.push('玩家' + slot + '：<b data-code="' + slots[slot].code + '" style="cursor:pointer;text-decoration:underline dotted;color:#9fd4ff">' + slots[slot].code + '</b> ' + (online ? '🟢在线' : '⚪等待'));
+	});
+	codeEl.innerHTML = lines.join('<br>');
+	var g = netGame();
+	var hp = [];
+	if (g && g.players && g.players.length > 1) {
+		for (var i = 1; i < g.players.length; i++) {
+			var p = g.players[i];
+			hp.push('P' + (i + 1) + ' ' + Math.max(0, Math.round(p.hp || 0)) + '/' + p.maxHp);
+		}
+	}
+	hpEl.innerHTML = (hp.length ? hp.join(' · ') + '<br>' : '') +
+		'帧 ' + sentFrames + ' | 输入 ' + recvInputs + ' | ' + mountNote;
+	if (running && gameReady()) setStatus('联机中：把码发给对方，点码复制加入链接');
+	else if (running) setStatus('已开启：请点游戏里的「开始游戏」');
+}
+codeEl.addEventListener('click', function (e) {
+	var code = (e.target && e.target.getAttribute) ? e.target.getAttribute('data-code') : null;
+	if (!code) return;
+	try { navigator.clipboard.writeText(joinLink(code)); setStatus('已复制：' + code); } catch (err) { prompt('复制加入链接：', joinLink(code)); }
+});
+
+startBtn.addEventListener('click', function () {
+	mount();
+	if (running) return;
+	running = true;
+	startBtn.disabled = true; startBtn.style.opacity = '.5'; startBtn.textContent = '联机已开启';
+	setStatus('已开启：等待画面和玩家…');
+	setInterval(postFrame, 130);
+	setInterval(pollInputs, 100);
+	updatePanel();
+});
+setInterval(updatePanel, 1000);
+updatePanel();
+})();
