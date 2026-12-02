@@ -223,7 +223,10 @@ function updatePanel() {
 		});
 	}
 	hpEl.textContent = hp.join(' · ');
-	if (statusEl) statusEl.textContent = '状态：' + (slots[2].connected || slots[3].connected || slots[4].connected ? '联机中' : '等待加入…');
+	if (statusEl) {
+		var conn = slots[2].connected || slots[3].connected || slots[4].connected;
+		statusEl.textContent = '状态：' + (conn ? '联机中' : (gameReady() ? '等待玩家加入…' : '等待游戏开始（点「开始游戏」）'));
+	}
 }
 
 function gameReady() {
@@ -231,26 +234,36 @@ function gameReady() {
 	return !!(g && g.state === 'playing' && document.querySelector('canvas'));
 }
 
-function startAll() {
-	if (!gameReady()) {
-		statusEl.textContent = '状态：请先点击游戏里的「开始游戏」，成功后自动开启联机…';
-		startBtn.textContent = '等待游戏开始…';
-		var wait = setInterval(function () {
-			if (!gameReady()) return;
-			clearInterval(wait);
-			statusEl.textContent = '状态：游戏已开始，正在生成联机码…';
-			startAll();
-		}, 800);
-		setTimeout(function () { clearInterval(wait); }, 120000);
-		return;
-	}
-	ROOM = String(1000 + Math.floor(Math.random() * 9000));
-	startBtn.disabled = true; startBtn.style.opacity = '.5'; startBtn.textContent = '联机已开启';
-	for (var s = 2; s <= 4; s++) slots[s].code = ROOM + '-' + s;
-	updatePanel();
+var channelsOpened = false;
+
+function openAllChannels() {
+	if (channelsOpened) return;
+	channelsOpened = true;
 	ensureStream();
 	for (var t = 2; t <= 4; t++) openChannel(t);
+}
+
+function startAll() {
+	// 立即生成并显示联机码（不需要等游戏开始）
+	ROOM = String(1000 + Math.floor(Math.random() * 9000));
+	for (var s = 2; s <= 4; s++) slots[s].code = ROOM + '-' + s;
+	startBtn.disabled = true; startBtn.style.opacity = '.5'; startBtn.textContent = '联机已开启';
+	updatePanel();
 	setInterval(updatePanel, 1000);
+
+	if (gameReady()) {
+		statusEl.textContent = '状态：等待玩家加入…';
+		openAllChannels();
+		return;
+	}
+	statusEl.textContent = '状态：联机码已生成；点游戏里「开始游戏」后自动连接';
+	var wait = setInterval(function () {
+		if (!gameReady()) return;
+		clearInterval(wait);
+		statusEl.textContent = '状态：游戏已开始，正在建立连接…';
+		openAllChannels();
+	}, 700);
+	setTimeout(function () { clearInterval(wait); }, 180000);
 }
 
 buildUI();
