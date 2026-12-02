@@ -97,23 +97,65 @@ function keyMapFor(slot) { return slot === 2 ? KEYS.p2 : (slot === 3 ? KEYS.net3
 
 /* ---------- 画面帧上传 ---------- */
 var offCv = document.createElement('canvas');
-offCv.width = 800; offCv.height = 450;
+offCv.width = 900; offCv.height = 540;
 var offCtx = offCv.getContext('2d');
 
+function drawFrameHUD(ctx, w, h, g) {
+	ctx.save();
+	ctx.fillStyle = 'rgba(8,14,26,.55)';
+	ctx.fillRect(0, 0, w, 30);
+	ctx.font = 'bold 13px sans-serif';
+	ctx.textBaseline = 'middle';
+	var x = 10;
+	(g.players || []).forEach(function (p, i) {
+		var hp = Math.max(0, Math.round(p.hp || 0));
+		ctx.fillStyle = ['#7ec8ff', '#ffb74d', '#7ed957', '#ff6b9d'][i % 4] || '#fff';
+		ctx.fillText('P' + (i + 1), x, 15); x += 24;
+		ctx.fillStyle = 'rgba(255,255,255,.25)';
+		ctx.fillRect(x, 9, 70, 12);
+		ctx.fillStyle = hp > 0 ? '#3ddc84' : '#e05a5a';
+		ctx.fillRect(x, 9, 70 * Math.min(1, hp / (p.maxHp || 1)), 12);
+		ctx.fillStyle = '#fff';
+		ctx.fillText(hp + '', x + 75, 15);
+		x += 116;
+	});
+	ctx.textAlign = 'right';
+	ctx.fillStyle = '#ffe082';
+	var stageTxt = (g.lv ? (g.lv.badge || '') : '') + ' 波次 ' + ((g.wave || 0) + 1);
+	ctx.fillText('金币 ' + (g.gold || 0) + ' · ' + stageTxt, w - 10, 15);
+	ctx.textAlign = 'left';
+	ctx.fillStyle = 'rgba(255,255,255,.35)';
+	ctx.font = '11px sans-serif';
+	ctx.fillText('远程画面', w - 76, h - 10);
+	ctx.restore();
+}
+
+var frameBusy = false;
 function postFrame() {
 	if (!running) return;
-	if (!gameReady()) return;
-	var cv = document.querySelector('canvas');
-	if (!cv) return;
+	if (frameBusy) { setTimeout(postFrame, 60); return; }
+	var g = netGame();
+	var cv = document.getElementById('gameCanvas') || document.querySelector('canvas');
+	if (!cv || !g || g.state !== 'playing') { setTimeout(postFrame, 200); return; }
 	try {
-		offCtx.drawImage(cv, 0, 0, offCv.width, offCv.height);
-		var data = offCv.toDataURL('image/jpeg', 0.55).split(',')[1];
+		var tw = 900, th = Math.round(tw * cv.height / cv.width) || 506;
+		if (offCv.width !== tw || offCv.height !== th) { offCv.width = tw; offCv.height = th; }
+		offCtx.drawImage(cv, 0, 0, tw, th);
+		drawFrameHUD(offCtx, tw, th, g);
+		var data = offCv.toDataURL('image/jpeg', 0.6).split(',')[1];
+		frameBusy = true;
 		fetch('/cgi-bin/n5000-netsync', {
 			method: 'POST', cache: 'no-store',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ action: 'frame', room: ROOM, data: data })
-		}).then(function () { sentFrames++; }).catch(function () { });
-	} catch (e) { }
+		}).then(function () { sentFrames++; }).catch(function () { }).then(function () {
+			frameBusy = false;
+			setTimeout(postFrame, 110);
+		});
+	} catch (e) {
+		frameBusy = false;
+		setTimeout(postFrame, 200);
+	}
 }
 
 /* ---------- 输入轮询 ---------- */
