@@ -61,6 +61,13 @@ var NPCSS = [
 	'.np-card .t{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.8}',
 	'.np-card .t b{font-size:20px;font-weight:700;opacity:1}',
 	'.np-card .s{font-size:11.5px;opacity:.55;margin-top:3px}',
+	'.np-nas{display:flex;flex-direction:column;gap:2px;margin-top:6px}',
+	'.np-nas-row{display:flex;align-items:center;gap:7px;font-size:11.5px;padding:3px 0}',
+	'.np-nas-dot{width:7px;height:7px;border-radius:50%;background:rgba(127,127,127,.45);flex:0 0 auto}',
+	'.np-nas-dot.on{background:#35c48a}',
+	'.np-nas-dot.off{background:#e05a5a}',
+	'.np-nas-row a{margin-left:auto;color:inherit;opacity:.55;text-decoration:none;font-size:10.5px}',
+	'.np-nas-row a:hover{opacity:1}',
 	'.np-bar{height:4px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:7px}',
 	'.np-bar>i{display:block;height:100%;border-radius:3px;background:var(--primary,#48A9C5);width:0;transition:width .4s}',
 	'.np-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
@@ -207,6 +214,13 @@ return view.extend({
 			])
 		]);
 
+		var nowHost = (typeof location !== 'undefined' && location.hostname) ? location.hostname : '192.168.88.1';
+		var nasRow = function(name, id, href, txt) {
+			var dot = E('span', { 'class': 'np-nas-dot', 'id': 'np-nas-' + id }, [' ']);
+			var row = E('div', { 'class': 'np-nas-row' }, [dot, E('span', {}, [name]), E('span', { 'style': 'margin-left:auto;opacity:.55;font-size:10.5px' }, [txt || ''])]);
+			if (href) row.appendChild(E('a', { 'href': href, 'target': '_blank', 'rel': 'noreferrer' }, ['↗']));
+			return row;
+		};
 		/* 左侧补充卡片：网络 / 服务 / 活跃应用（与 Hero 同列，填满留白） */
 		var leftExtra = E('div', { 'class': 'np-side' }, [
 			E('div', { 'class': 'np-panel np-card' }, [
@@ -217,6 +231,17 @@ return view.extend({
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['服务状态'])]),
 				E('div', { 'class': 's', 'id': 'np-svc' }, [' '])
+			]),
+			E('div', { 'class': 'np-panel np-card' }, [
+				E('div', { 'class': 't' }, [E('span', {}, ['NAS 服务']), E('span', { 'class': 'np-badge', 'id': 'np-nas-count' }, ['--'])]),
+				E('div', { 'class': 'np-nas' }, [
+					nasRow('FileBrowser', 'fb', 'http://' + nowHost + ':8088/', '打开'),
+					nasRow('Alist', 'alist', 'http://' + nowHost + ':5244/', '打开'),
+					nasRow('AriaNg 下载', 'aria2', 'http://' + nowHost + '/ariang/', '打开'),
+					nasRow('miniDLNA', 'dlna', 'http://' + nowHost + ':8200/', '打开'),
+					nasRow('SMB 共享', 'smb', '', '\\\\' + nowHost + '\\NAS')
+				]),
+				E('div', { 'class': 's', 'id': 'np-nas-cap', 'style': 'margin-top:4px' }, [' '])
 			]),
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['活跃应用 TOP5']), E('span', { 'class': 'np-badge', 'id': 'np-apps-total' }, ['--'])]),
@@ -472,6 +497,18 @@ return view.extend({
 			svc.push('流量统计 ' + (d2.trafficd ? '✓' : '✗'));
 			svc.push('TF ' + ((d2.errs || 0) > 0 ? ('✗ ' + d2.errs) : '✓'));
 			document.getElementById('np-svc').textContent = svc.join(' · ');
+			/* NAS 服务状态 */
+			var nasMap = [['fb', d2.nas_fb], ['alist', d2.nas_alist], ['aria2', d2.nas_aria2], ['dlna', d2.nas_dlna], ['smb', d2.nas_smb]];
+			var nasOn = 0;
+			nasMap.forEach(function(it) {
+				var dot = document.getElementById('np-nas-' + it[0]);
+				if (dot) dot.className = 'np-nas-dot' + (it[1] ? ' on' : ' off');
+				if (it[1]) nasOn++;
+			});
+			var ncnt = document.getElementById('np-nas-count');
+			if (ncnt) ncnt.textContent = nasOn + '/5 运行';
+			var ncap = document.getElementById('np-nas-cap');
+			if (ncap) ncap.textContent = (d2.nas_total ? ('存储 ' + npFmt(d2.nas_used) + ' / ' + npFmt(d2.nas_total)) : ' ');
 			/* 底部 */
 			document.getElementById('np-st-cpu').textContent = cpuPct + '%';
 			document.getElementById('np-st-mem').textContent = memPct.toFixed(0) + '%';
