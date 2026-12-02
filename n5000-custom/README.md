@@ -921,3 +921,5 @@ N5000              order 0   分组（展开）
 - SuperTuxKart：开源卡丁车（GPL），局域网 3~8 人对战；PC 安装后直连，路由器只做局域网转发
 - 页面含官方下载链接与 3 人局域网联机步骤
 - 可选 LibreCorsa（MIT，浏览器 P2P，最多 2 人）
+
+- 已缓存 SuperTuxKart Windows 包：http://192.168.88.1/games/racing/stk.zip（880MB，SHA256 9df7e2d6…）
