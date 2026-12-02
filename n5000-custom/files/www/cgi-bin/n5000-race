@@ -1,0 +1,103 @@
+#!/usr/bin/lua
+-- N5000 网页赛车联机中继（俯视角赛车，3~4 人，HTTP 轮询）
+-- POST {room, slot, name, x, y, a, v, lap, cp}
+-- GET  ?room=xxxx  → 返回所有车辆状态
+local jsonc = require("luci.jsonc")
+
+local function out(h)
+	io.write(h .. "\r\n\r\n")
+end
+
+local function qs(k)
+	local s = os.getenv("QUERY_STRING") or ""
+	for p in s:gmatch("[^&]+") do
+		local a, b = p:match("^([^=]+)=(.*)$")
+		if a == k then return b end
+	end
+	return nil
+end
+
+local function clean(s, n)
+	s = tostring(s or ""):gsub("[^%w_%-]", "")
+	if #s > n then s = s:sub(1, n) end
+	return s
+end
+
+local function num(v, def, min, max)
+	v = tonumber(v)
+	if not v or v ~= v then return def end
+	if v < min then return min end
+	if v > max then return max end
+	return v
+end
+
+local function path(room) return "/tmp/n5000-race-" .. room .. ".json" end
+
+local function read_state(room)
+	local f = io.open(path(room), "r")
+	if not f then return { room = room, cars = {}, ts = os.time() } end
+	local t = f:read("*a") or ""
+	f:close()
+	local ok, v = pcall(jsonc.parse, t)
+	if ok and type(v) == "table" and type(v.cars) == "table" then return v end
+	return { room = room, cars = {}, ts = os.time() }
+end
+
+local function write_state(room, s)
+	local f = io.open(path(room) .. ".tmp", "w")
+	if not f then return end
+	f:write(jsonc.stringify(s))
+	f:close()
+	os.rename(path(room) .. ".tmp", path(room))
+end
+
+local method = os.getenv("REQUEST_METHOD") or "GET"
+local room = clean(qs("room"), 12)
+if room == "" then room = "N5000" end
+
+if method == "GET" then
+	local s = read_state(room)
+	out("Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store")
+	io.write(jsonc.stringify({ ok = true, cars = s.cars, ts = s.ts }))
+	return
+end
+
+-- POST
+local len = tonumber(os.getenv("CONTENT_LENGTH") or "0")
+local raw = ""
+if len and len > 0 and len < 4096 then raw = io.read(len) or "" end
+local req = {}
+if raw ~= "" then
+	local ok, v = pcall(jsonc.parse, raw)
+	if ok and type(v) == "table" then req = v end
+end
+room = clean(req.room, 12)
+if room == "" then room = "N5000" end
+local slot = clean(req.slot, 2)
+if slot == "" or tonumber(slot) == nil then slot = "1" end
+
+local s = read_state(room)
+local t = os.time()
+s.ts = t
+if req.leave then
+	s.cars[slot] = nil
+else
+	local car = {
+		n = tostring(req.name or ""):sub(1, 8),
+		x = num(req.x, 0, -2000, 2000),
+		y = num(req.y, 0, -2000, 2000),
+		a = num(req.a, 0, -10, 10),
+		v = num(req.v, 0, -2000, 2000),
+		lap = num(req.lap, 0, 0, 999),
+		cp = num(req.cp, 0, 0, 999),
+		ts = t
+	}
+	s.cars[slot] = car
+end
+-- 清理 10 秒无心跳的车
+for k, c in pairs(s.cars) do
+	if t - (c.ts or t) > 10 then s.cars[k] = nil end
+end
+write_state(room, s)
+out("Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store")
+io.write(jsonc.stringify({ ok = true, cars = s.cars, ts = t }))
