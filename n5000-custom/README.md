@@ -880,3 +880,14 @@ N5000              order 0   分组（展开）
 - 特点：3 职业 + 3 精灵、5 关 15 波、装备/商店/强化、单人或**同一设备**双人协力
 - 注意：该版本为**单机/同屏双人**，不支持跨设备局域网联机；跨设备联机请用游戏厅里的《勇者之路》或《联机五子棋》
 - 部署方式：静态文件放在 /www/games/jingling/index.html，无后端依赖
+
+### 精灵勇者物语 · 局域网联机（WebRTC 方案）
+
+- 入口：游戏厅 → 「精灵勇者物语 · 联机」
+- 主控端：/games/jingling/net.html（运行游戏 + 共享 canvas 画面）
+- 加入端：/games/jingling/net-join.html（接收画面 + 回传按键控制玩家 2）
+- 信令：/cgi-bin/n5000-signal（Lua，WebRTC offer/answer/ICE 中转，状态存 /tmp）
+- 原理：主控端 canvas.captureStream() + RTCPeerConnection 传视频；加入端 DataChannel 回传按键，
+  主控端用合成 KeyboardEvent 注入游戏（玩原版即可，无需改动游戏代码）
+- 要求：两台设备同一 WiFi、浏览器支持 WebRTC（Chrome/Edge/Safari 新版）；声音在主控端
+- 注意：基于画面传输，延迟取决于局域网质量（一般 30-100ms）；如 P2P 连接失败会改用公网 STUN
