@@ -13,7 +13,8 @@ html,body{margin:0;height:100%;background:#0b1020;color:#e8f2ff;font-family:-app
 #top .sp{flex:1}
 #top button,#top a{color:#8fc7ff;text-decoration:none;background:rgba(120,200,255,.12);border:1px solid rgba(120,200,255,.28);border-radius:7px;padding:4px 10px;font:inherit;cursor:pointer}
 #wrap{flex:1;position:relative;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
+#cv{display:block;width:100%;height:100%}
+#minimap{width:200px;height:130px}
 #hud{position:absolute;left:14px;top:10px;font-size:13px;line-height:1.5;text-shadow:0 2px 6px #000;pointer-events:none;z-index:4}
 #hud .spd{font-size:34px;font-weight:800;color:#fff;line-height:1}
 #hud .unit{font-size:12px;opacity:.7}
@@ -690,6 +691,10 @@ function fireLeave() {
 }
 window.addEventListener('beforeunload', function () { if (running) fireLeave(); });
 
+try {
+	var q = new URLSearchParams(location.search);
+	if (q.get('auto') === '1') setTimeout(join, 300);
+} catch (e) { }
 resize();
 requestAnimationFrame(loop);
 })();
