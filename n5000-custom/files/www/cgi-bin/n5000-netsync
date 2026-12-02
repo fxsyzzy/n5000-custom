@@ -1,0 +1,147 @@
+#!/usr/bin/lua
+-- N5000 联机中继（HTTP 轮询版）：画面帧 + 输入状态，不依赖 WebRTC
+-- GET  ?action=frame&room=xxxx           → 返回最新 JPEG 帧
+-- GET  ?action=inputs&room=xxxx          → 返回各玩家输入状态 JSON
+-- POST {action:"frame",room,data:<base64 jpeg>}
+-- POST {action:"input",room,slot,key,state}
+
+local jsonc = require("luci.jsonc")
+
+local function out(headers)
+	io.write(headers .. "\r\n\r\n")
+end
+
+local function qs(key)
+	local s = os.getenv("QUERY_STRING") or ""
+	for part in s:gmatch("[^&]+") do
+		local k, v = part:match("^([^=]+)=(.*)$")
+		if k == key then return v end
+	end
+	return nil
+end
+
+local function clean(s, max)
+	s = tostring(s or ""):gsub("[^%w_%-]", "")
+	if #s > max then s = s:sub(1, max) end
+	return s
+end
+
+local function b64decode(data)
+	local b = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+	local lookup = {}
+	for i = 1, #b do lookup[b:sub(i, i)] = i - 1 end
+	data = data:gsub("[^" .. b .. "=]", "")
+	local out = {}
+	local acc, n = 0, 0
+	for i = 1, #data do
+		local c = data:sub(i, i)
+		if c == '=' then break end
+		acc = acc * 64 + (lookup[c] or 0)
+		n = n + 1
+		if n == 4 then
+			local v1 = math.floor(acc / 65536) % 256
+			local v2 = math.floor(acc / 256) % 256
+			local v3 = acc % 256
+			out[#out + 1] = string.char(v1, v2, v3)
+			acc, n = 0, 0
+		elseif i == #data and n > 0 then
+			local pad = n
+			acc = acc * (4 ^ (4 - pad))
+			local v1 = math.floor(acc / 65536) % 256
+			local v2 = math.floor(acc / 256) % 256
+			local v3 = acc % 256
+			if pad == 2 then out[#out + 1] = string.char(v1, v2)
+			elseif pad == 3 then out[#out + 1] = string.char(v1, v2, v3) end
+			acc, n = 0, 0
+		end
+	end
+	return table.concat(out)
+end
+
+local function read_body(maxlen)
+	local len = tonumber(os.getenv("CONTENT_LENGTH") or "0")
+	if not len or len <= 0 or len > (maxlen or 4000000) then return "" end
+	return io.read(len) or ""
+end
+
+local function frame_path(room) return "/tmp/n5000-frame-" .. room .. ".jpg" end
+local function input_path(room) return "/tmp/n5000-input-" .. room .. ".json" end
+
+local function read_inputs(room)
+	local f = io.open(input_path(room), "r")
+	if not f then return {} end
+	local t = f:read("*a") or ""
+	f:close()
+	local ok, v = pcall(jsonc.parse, t)
+	if ok and type(v) == "table" then return v end
+	return {}
+end
+
+local function write_inputs(room, t)
+	local f = io.open(input_path(room) .. ".tmp", "w")
+	if not f then return end
+	f:write(jsonc.stringify(t))
+	f:close()
+	os.rename(input_path(room) .. ".tmp", input_path(room))
+end
+
+local action = tostring(qs("action") or "")
+local room = clean(qs("room"), 10)
+
+if action == "frame" then
+	local f = io.open(frame_path(room), "rb")
+	if not f then
+		out("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nCache-Control: no-store")
+		io.write("no frame")
+		return
+	end
+	local data = f:read("*a") or ""
+	f:close()
+	io.write("Content-Type: image/jpeg\r\nCache-Control: no-store\r\nContent-Length: " .. #data .. "\r\n\r\n")
+	io.write(data)
+	return
+elseif action == "inputs" then
+	out("Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store")
+	io.write(jsonc.stringify({ ok = true, inputs = read_inputs(room), ts = os.time() }))
+	return
+end
+
+-- POST
+local raw = read_body(4000000)
+local req = {}
+if raw ~= "" then
+	local ok, v = pcall(jsonc.parse, raw)
+	if ok and type(v) == "table" then req = v end
+end
+action = tostring(req.action or "")
+room = clean(req.room, 10)
+
+if action == "frame" then
+	local data = b64decode(tostring(req.data or ""))
+	if #data > 0 and #data < 900000 then
+		local f = io.open(frame_path(room) .. ".tmp", "wb")
+		if f then
+			f:write(data)
+			f:close()
+			os.rename(frame_path(room) .. ".tmp", frame_path(room))
+		end
+	end
+	out("Content-Type: application/json\r\nCache-Control: no-store")
+	io.write('{"ok":true,"size":' .. #data .. '}')
+	return
+elseif action == "input" then
+	local slot = tostring(req.slot or "2"):gsub("[^234]", "")
+	if slot == "" then slot = "2" end
+	local key = tostring(req.key or ""):gsub("[^%w]", "")
+	local state = req.state and true or false
+	local inputs = read_inputs(room)
+	inputs[slot] = inputs[slot] or {}
+	if key ~= "" then inputs[slot][key] = state end
+	write_inputs(room, inputs)
+	out("Content-Type: application/json\r\nCache-Control: no-store")
+	io.write('{"ok":true}')
+	return
+end
+
+out("Content-Type: application/json\r\nCache-Control: no-store")
+io.write('{"ok":false,"error":"unknown action"}')
