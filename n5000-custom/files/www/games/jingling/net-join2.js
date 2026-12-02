@@ -28,6 +28,30 @@ function parseCode() {
 	return BASE.length >= 3;
 }
 
+var shownUrl = null;
+function showFrame(blob) {
+	var url = URL.createObjectURL(blob);
+	var im = new Image();
+	im.onload = function () {
+		var old = shownUrl;
+		shot.src = url;
+		shownUrl = url;
+		if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1500);
+		frames++;
+		lastFrameAt = Date.now();
+		setStat('已连接 · 玩家' + SLOT);
+		setStatus('');
+		nextPoll(120);
+	};
+	im.onerror = function () { URL.revokeObjectURL(url); nextPoll(300); };
+	im.src = url;
+}
+
+function nextPoll(ms) {
+	if (!running) return;
+	setTimeout(pollFrame, ms);
+}
+
 function pollFrame() {
 	if (!running) return;
 	fetch('/cgi-bin/n5000-netsync?action=frame&room=' + encodeURIComponent(BASE) + '&t=' + Date.now(), { cache: 'no-store' })
@@ -37,22 +61,14 @@ function pollFrame() {
 		})
 		.then(function (blob) {
 			if (!blob || blob.size < 500) throw new Error('small');
-			var url = URL.createObjectURL(blob);
-			var old = objUrl;
-			objUrl = url;
-			shot.src = url;
-			if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 500);
-			frames++;
-			lastFrameAt = Date.now();
-			setStat('已连接 · 玩家' + SLOT);
-			setStatus('');
+			showFrame(blob);
 		})
 		.catch(function () {
 			if (Date.now() - lastFrameAt > 3000) {
 				setStatus('等待主控端画面…（主控端需点「开启联机」并「开始游戏」）');
 			}
+			nextPoll(350);
 		});
-	setTimeout(pollFrame, 140);
 }
 
 function sendInput(key, down) {
@@ -88,7 +104,7 @@ function start() {
 	running = true;
 	setStat('连接中 · 玩家' + SLOT);
 	setStatus('正在获取画面…');
-	pollFrame();
+	nextPoll(100);
 }
 
 joinBtn.addEventListener('click', start);
