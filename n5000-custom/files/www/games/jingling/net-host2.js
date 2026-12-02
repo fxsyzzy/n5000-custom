@@ -35,6 +35,31 @@ startBtn.textContent = '开启联机';
 startBtn.style.cssText = 'width:100%;padding:8px;border-radius:8px;border:0;cursor:pointer;' +
 	'background:linear-gradient(180deg,#4da3ff,#2f7fe0);color:#fff;font-weight:700;margin-top:6px';
 panel.appendChild(startBtn);
+var selfTestBtn = document.createElement('button');
+selfTestBtn.textContent = '自检 3/4 号角色';
+selfTestBtn.style.cssText = 'width:100%;padding:6px;border-radius:8px;border:1px solid rgba(120,200,255,.3);cursor:pointer;' +
+	'background:rgba(120,200,255,.14);color:#cfe6ff;font-weight:700;margin-top:6px;font-size:11.5px';
+selfTestBtn.addEventListener('click', function () {
+	var out = [];
+	try {
+		var g = netGame();
+		if (!g || g.state !== 'playing') { setStatus('自检失败：请先点「开始游戏」'); return; }
+		var p3 = playerFor(3), p4 = playerFor(4);
+		out.push('P3=' + (p3 ? 'OK' : 'null') + ' P4=' + (p4 ? 'OK' : 'null'));
+		g.updateHUD(true);
+		out.push('HUD OK');
+		g.update(0.016);
+		out.push('update OK');
+		g.render();
+		out.push('render OK');
+		var cv = document.getElementById('gameCanvas');
+		out.push('canvas=' + (cv ? cv.width + 'x' + cv.height : '无'));
+		p3 = null; p4 = null;
+		setStatus('自检通过：' + out.join(' | '));
+	} catch (e) {
+		setStatus('自检异常：' + e.message, true);
+	}
+});
 var tipEl = document.createElement('div');
 tipEl.textContent = '点联机码可复制「加入链接」，对方用浏览器打开即可（微信用系统浏览器）。';
 tipEl.style.cssText = 'opacity:.55;margin-top:8px;font-size:11px';
@@ -77,6 +102,20 @@ function mount() {
 			};
 			Game.prototype.__netHUD = true;
 		}
+		// 保护：任何 update/render 异常都不让主循环停死
+		if (!Game.prototype.__netSafe) {
+			var origUpdate = Game.prototype.update;
+			Game.prototype.update = function (dt) {
+				try { origUpdate.call(this, dt); }
+				catch (e) { window.__NET_ERR = 'update: ' + e.message; }
+			};
+			var origRender2 = Game.prototype.render;
+			Game.prototype.render = function () {
+				try { origRender2.call(this); }
+				catch (e) { window.__NET_ERR = 'render: ' + e.message; }
+			};
+			Game.prototype.__netSafe = true;
+		}
 		if (typeof game !== 'undefined' && game) window.__NET_GAME = game;
 		mountNote = '已连接游戏';
 		return true;
@@ -90,6 +129,7 @@ function gameReady() { var g = netGame(); return !!(g && g.state === 'playing' &
 function playerFor(slot) {
 	var g = netGame(); if (!g || !g.players) return null;
 	if (slot === 2) return g.players[1] || null;
+	if (g.state !== 'playing') return null;
 	var idx = slot - 1;
 	if (g.players[idx]) return g.players[idx];
 	for (var i = g.players.length; i <= idx; i++) {
@@ -182,7 +222,7 @@ function applySlot(slot, state) {
 	try {
 		var map = keyMapFor(slot);
 		var prev = slots[slot].prev || {};
-		if (slot >= 3 && Object.keys(state).some(function (k) { return state[k]; })) playerFor(slot);
+		if (slot >= 3) playerFor(slot);
 		Object.keys(map).forEach(function (action) {
 			var now = !!state[action];
 			var was = !!prev[action];
@@ -209,7 +249,11 @@ function pollInputs() {
 			var inputs = res.inputs || {};
 			[2, 3, 4].forEach(function (slot) {
 				var st = inputs[String(slot)];
-				if (st) { slots[slot].seen = Date.now(); applySlot(slot, st); }
+				if (st) {
+					slots[slot].seen = Date.now();
+					if (slot >= 3) playerFor(slot);
+					applySlot(slot, st);
+				}
 			});
 		}).catch(function () { });
 }
@@ -234,7 +278,8 @@ function updatePanel() {
 		}
 	}
 	hpEl.innerHTML = (hp.length ? hp.join(' · ') + '<br>' : '') +
-		'帧 ' + sentFrames + '（' + fpsVal + '/秒）| 输入 ' + recvInputs + ' | ' + mountNote;
+		'帧 ' + sentFrames + '（' + fpsVal + '/秒）| 输入 ' + recvInputs + ' | ' + mountNote +
+		(window.__NET_ERR ? '<br><span style="color:#ff8a8a">错误：' + String(window.__NET_ERR).slice(0, 60) + '</span>' : '');
 	if (running && gameReady()) setStatus('联机中：把码发给对方，点码复制加入链接');
 	else if (running) setStatus('已开启：请点游戏里的「开始游戏」');
 }
