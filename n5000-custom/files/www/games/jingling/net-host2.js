@@ -67,6 +67,16 @@ function mount() {
 			};
 			Game.prototype.__netPatched = true;
 		}
+		// 补丁：原版 HUD 只支持 P1/P2，更新时临时移除 P3/P4，避免空 DOM 报错导致游戏循环卡死
+		if (!Game.prototype.__netHUD) {
+			var origHUD = Game.prototype.updateHUD;
+			Game.prototype.updateHUD = function (force) {
+				var extra = this.players.length > 2 ? this.players.splice(2) : null;
+				try { origHUD.call(this, force); }
+				finally { if (extra) this.players.push.apply(this.players, extra); }
+			};
+			Game.prototype.__netHUD = true;
+		}
 		if (typeof game !== 'undefined' && game) window.__NET_GAME = game;
 		mountNote = '已连接游戏';
 		return true;
@@ -97,7 +107,7 @@ function keyMapFor(slot) { return slot === 2 ? KEYS.p2 : (slot === 3 ? KEYS.net3
 
 /* ---------- 画面帧上传 ---------- */
 var offCv = document.createElement('canvas');
-offCv.width = 900; offCv.height = 540;
+offCv.width = 800; offCv.height = 480;
 var offCtx = offCv.getContext('2d');
 
 function drawFrameHUD(ctx, w, h, g) {
@@ -138,7 +148,7 @@ function postFrame() {
 	var cv = document.getElementById('gameCanvas') || document.querySelector('canvas');
 	if (!cv || !g || g.state !== 'playing') { setTimeout(postFrame, 200); return; }
 	try {
-		var tw = 900, th = Math.round(tw * cv.height / cv.width) || 506;
+		var tw = 800, th = Math.round(tw * cv.height / cv.width) || 450;
 		if (offCv.width !== tw || offCv.height !== th) { offCv.width = tw; offCv.height = th; }
 		offCtx.drawImage(cv, 0, 0, tw, th);
 		drawFrameHUD(offCtx, tw, th, g);
@@ -150,7 +160,7 @@ function postFrame() {
 			body: JSON.stringify({ action: 'frame', room: ROOM, data: data })
 		}).then(function () { sentFrames++; }).catch(function () { }).then(function () {
 			frameBusy = false;
-			setTimeout(postFrame, 110);
+			setTimeout(postFrame, 90);
 		});
 	} catch (e) {
 		frameBusy = false;
