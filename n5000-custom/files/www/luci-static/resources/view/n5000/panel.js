@@ -56,6 +56,9 @@ var NPCSS = [
 	'html[data-argon-mode="light"] .np-hero-stat{background:rgba(255,255,255,.55);border-color:rgba(30,91,140,.16)}',
 	'@media(max-width:640px){.np-hero-stats{grid-template-columns:repeat(2,1fr)}}',
 	'.np-side{display:flex;flex-direction:column;gap:10px}',
+	'.np-left-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;align-content:start}',
+	'.np-left-grid .np-card{min-width:0}',
+	'@media(max-width:740px){.np-left-grid{grid-template-columns:1fr}}',
 	'.np-main-left{display:flex;flex-direction:column;gap:12px;min-width:0}',
 	'.np-card{padding:11px 14px}',
 	'.np-card .t{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.8}',
@@ -222,7 +225,7 @@ return view.extend({
 			return row;
 		};
 		/* 左侧补充卡片：网络 / 服务 / 活跃应用（与 Hero 同列，填满留白） */
-		var leftExtra = E('div', { 'class': 'np-side' }, [
+		var leftExtra = E('div', { 'class': 'np-left-grid' }, [
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['网络']), E('span', { 'class': 'np-badge', 'id': 'np-wanstate' }, ['--'])]),
 				E('div', { 'class': 's', 'id': 'np-wan' }, [' ']),
