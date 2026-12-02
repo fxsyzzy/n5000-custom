@@ -1,4 +1,4 @@
-/* 精灵勇者物语 · 联机加入端：接收主控画面 + 回传按键 */
+/* 精灵勇者物语 · 联机加入端：接收主控画面 + 回传逻辑按键 */
 (function () {
 'use strict';
 var video = document.getElementById('video');
@@ -12,10 +12,8 @@ var ROOM = '';
 var pc = null, dc = null, polling = null, answered = false, lastHostIce = 0;
 
 function toast(t) {
-	toastEl.textContent = t;
-	toastEl.style.display = 'block';
-	clearTimeout(toast._t);
-	toast._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2400);
+	toastEl.textContent = t; toastEl.style.display = 'block';
+	clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2400);
 }
 function setStat(t) { stat.textContent = t; }
 function setStatus(t) { statusLine.textContent = t || ''; }
@@ -28,36 +26,41 @@ function post(obj) {
 	}).then(function (r) { return r.json(); });
 }
 
-function sendKey(code, down) {
+function sendAction(a, down) {
 	if (!dc || dc.readyState !== 'open') return;
-	try { dc.send(JSON.stringify({ code: code, t: down ? 'down' : 'up' })); } catch (e) { }
+	try { dc.send(JSON.stringify({ a: a, t: down ? 'down' : 'up' })); } catch (e) { }
 }
 
-var KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, Digit1: 1, Digit2: 1, Digit3: 1, Digit0: 1 };
+var KEYMAP = {
+	ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump',
+	Digit1: 'attack', Numpad1: 'attack', Digit2: 'skill1', Numpad2: 'skill1',
+	Digit3: 'skill2', Numpad3: 'skill2', Digit0: 'inter', Numpad0: 'inter'
+};
 window.addEventListener('keydown', function (e) {
-	if (!KEYS[e.code]) return;
+	var a = KEYMAP[e.code];
+	if (!a) return;
 	e.preventDefault();
-	sendKey(e.code, true);
+	sendAction(a, true);
 });
 window.addEventListener('keyup', function (e) {
-	if (!KEYS[e.code]) return;
+	var a = KEYMAP[e.code];
+	if (!a) return;
 	e.preventDefault();
-	sendKey(e.code, false);
+	sendAction(a, false);
 });
 
 Array.prototype.forEach.call(document.querySelectorAll('#ctrl button'), function (b) {
-	var code = b.getAttribute('data-k');
-	b.addEventListener('pointerdown', function (e) { e.preventDefault(); sendKey(code, true); });
-	b.addEventListener('pointerup', function (e) { e.preventDefault(); sendKey(code, false); });
-	b.addEventListener('pointercancel', function () { sendKey(code, false); });
-	b.addEventListener('pointerleave', function () { sendKey(code, false); });
+	var a = b.getAttribute('data-a');
+	b.addEventListener('pointerdown', function (e) { e.preventDefault(); sendAction(a, true); });
+	b.addEventListener('pointerup', function (e) { e.preventDefault(); sendAction(a, false); });
+	b.addEventListener('pointercancel', function () { sendAction(a, false); });
+	b.addEventListener('pointerleave', function () { sendAction(a, false); });
 });
 
 function connect() {
-	ROOM = (roomEl.value || '').replace(/[^0-9]/g, '').slice(0, 6);
-	if (!ROOM) { toast('请输入主控端显示的联机码'); return; }
-	joinBtn.disabled = true;
-	joinBtn.textContent = '连接中…';
+	ROOM = (roomEl.value || '').trim().replace(/[^0-9\-]/g, '').slice(0, 8);
+	if (!ROOM) { toast('请输入主控端给你的联机码'); return; }
+	joinBtn.disabled = true; joinBtn.textContent = '连接中…';
 	setStatus('正在寻找主控端…');
 
 	pc = new RTCPeerConnection({ iceServers: [] });
@@ -72,7 +75,7 @@ function connect() {
 	dc = pc.createDataChannel('keys');
 	dc.onopen = function () {
 		lobby.style.display = 'none';
-		setStat('已连接 · 可控制玩家2');
+		setStat('已连接 · 可操作你的角色');
 		setStatus('');
 	};
 	dc.onclose = function () {
@@ -120,7 +123,5 @@ function poll() {
 }
 
 joinBtn.addEventListener('click', connect);
-roomEl.addEventListener('keydown', function (e) {
-	if (e.code === 'Enter') connect();
-});
+roomEl.addEventListener('keydown', function (e) { if (e.code === 'Enter') connect(); });
 })();
