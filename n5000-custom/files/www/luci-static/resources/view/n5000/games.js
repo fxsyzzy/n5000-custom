@@ -19,6 +19,12 @@ return view.extend({
 		].join('\n');
 		document.head.appendChild(css);
 
+		var guCard = E('a', { 'class': 'np-game-card', 'href': 'http://' + location.hostname + ':8080/', 'target': '_blank', 'rel': 'noreferrer' }, [
+			E('div', { 'class': 'tag' }, ['3 人局域网 · 联机']),
+			E('div', { 'class': 'ico' }, ['🐛']),
+			E('h3', {}, ['蛊道 · 五域远征']),
+			E('p', {}, ['三人局域网合作蛊道浏览器游戏：五域探索、蛊虫炼化、空窍修行、兽潮挑战。服务端权威同步，浏览器直接玩。'])
+		]);
 		var card = E('a', { 'class': 'np-game-card', 'href': '/f1-3d/', 'target': '_blank', 'rel': 'noreferrer' }, [
 			E('div', { 'class': 'tag' }, ['局域网联机 · 3D']),
 			E('div', { 'class': 'ico' }, ['🏎️']),
@@ -33,7 +39,7 @@ return view.extend({
 				E('a', { 'class': 'btn cbi-button cbi-button-apply', 'href': '/games/', 'target': '_blank', 'rel': 'noreferrer' }, ['打开完整游戏厅页面 →'])
 			]),
 			E('p', {}, ['游戏运行在 N5000 本机上，同一个 WiFi 下的电脑打开即可游玩。']),
-			E('div', { 'class': 'np-games-grid' }, [card]),
+			E('div', { 'class': 'np-games-grid' }, [guCard, card]),
 			E('div', { 'class': 'np-games-note' }, [
 				'3D 游戏需要支持 WebGL 的浏览器（Chrome / Edge / Firefox）；',
 				E('br'), '联机时大家房间号填一样（默认 F1）。'
