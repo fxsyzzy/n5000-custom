@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>神兵传奇（原版 Flash · Ruffle）</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0f18;color:#e8f2ff;font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+#bar{display:flex;align-items:center;gap:10px;padding:7px 12px;background:rgba(10,16,30,.95);border-bottom:1px solid rgba(120,200,255,.18);font-size:12px;flex-wrap:wrap}
+#bar b{color:#9fd4ff}
+#bar .sp{flex:1}
+#bar a,#bar button{color:#8fc7ff;text-decoration:none;background:rgba(120,200,255,.12);border:1px solid rgba(120,200,255,.28);border-radius:7px;padding:4px 10px;font:inherit;cursor:pointer}
+#bar a:hover,#bar button:hover{background:rgba(120,200,255,.25)}
+#container{flex:1;position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#container ruffle-player,#container .ruffle-player{width:100%;height:100%}
+#hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:11.5px;color:#cfe6ff;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:999px;opacity:.8;pointer-events:none;white-space:nowrap}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#9fd4ff;background:#0b0f18;z-index:2;text-align:center;padding:0 20px}
+@media(max-width:600px){#bar{font-size:11px;gap:6px}#bar span.controls{display:none}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar">
+    <b>神兵传奇</b>
+    <span class="controls">点击画面后用键盘操作（原版 Flash 游戏）</span>
+    <span class="sp"></span>
+    <button id="fs">全屏</button>
+    <a href="/games/">← 游戏厅</a>
+  </div>
+  <div id="container">
+    <div id="loading">正在加载《神兵传奇》（约 24MB 资源，首次较慢…）</div>
+    <div id="hint">点击画面后即可操作 · 建议电脑浏览器</div>
+  </div>
+</div>
+<script>
+window.RufflePlayer = window.RufflePlayer || {};
+window.RufflePlayer.config = {
+  autoplay: 'on',
+  unmuteOverlay: 'hidden',
+  splashScreen: false,
+  letterbox: 'on',
+  scale: 'showAll',
+  quality: 'medium',
+  warnOnUnsupportedContent: false,
+  openUrlMode: 'deny',
+  contextMenu: 'rightClickOnly'
+};
+</script>
+<script src="/games/flash/ruffle/ruffle.js"></script>
+<script>
+(function () {
+  var container = document.getElementById('container');
+  var loading = document.getElementById('loading');
+  function boot() {
+    try {
+      var ruffle = window.RufflePlayer.newest();
+      var player = ruffle.createPlayer();
+      player.style.width = '100%';
+      player.style.height = '100%';
+      container.appendChild(player);
+      player.load({ url: 'game.swf', allowScriptAccess: false });
+      if (loading) loading.style.display = 'none';
+    } catch (e) {
+      if (loading) loading.textContent = '加载失败：' + e.message;
+    }
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 50);
+  else window.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 50); });
+  document.getElementById('fs').addEventListener('click', function () {
+    var el = document.getElementById('wrap');
+    if (el.requestFullscreen) el.requestFullscreen();
+  });
+})();
+</script>
+</body>
+</html>
