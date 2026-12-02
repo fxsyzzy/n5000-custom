@@ -182,7 +182,12 @@ function buildUI() {
 	statusEl = document.createElement('div'); statusEl.textContent = '状态：未开启'; statusEl.style.opacity = '.8';
 	panel.appendChild(statusEl);
 	codeEl = document.createElement('div'); codeEl.style.cssText = 'margin:8px 0 4px;line-height:1.9';
-	panel.appendChild(codeEl);
+	codeEl.addEventListener('click', function (e) {
+		var t = (e.target && e.target.textContent) ? e.target.textContent : '';
+		var m = t.match(/\d{3,6}-[234]/);
+		if (!m) return;
+		try { navigator.clipboard.writeText(m[0]); } catch (err) { }
+	});
 	hpEl = document.createElement('div'); hpEl.style.cssText = 'margin-top:6px;opacity:.75;font-size:11.5px';
 	panel.appendChild(hpEl);
 	startBtn = document.createElement('button');
@@ -192,7 +197,7 @@ function buildUI() {
 	startBtn.addEventListener('click', startAll);
 	panel.appendChild(startBtn);
 	var tip = document.createElement('div');
-	tip.textContent = '把「联机码-2/3/4」分别发给 2~4 号玩家，用加入端输入即可。';
+	tip.textContent = '先开始游戏，再点开启联机；把 3 个联机码分别发给 2~4 号玩家。';
 	tip.style.cssText = 'opacity:.5;margin-top:8px;font-size:11px';
 	panel.appendChild(tip);
 	var join = document.createElement('a');
@@ -209,7 +214,7 @@ function updatePanel() {
 		if (!st.code) continue;
 		lines.push('玩家' + s + '：<b>' + st.code + '</b> ' + (st.connected ? '🟢已连接' : '⚪等待'));
 	}
-	codeEl.innerHTML = lines.join('<br>');
+	codeEl.innerHTML = lines.join('<br>') + '<div style="opacity:.5;font-size:10.5px;margin-top:4px">点联机码可复制</div>';
 	var g = netGame();
 	var hp = [];
 	if (g && g.players) {
@@ -221,12 +226,30 @@ function updatePanel() {
 	if (statusEl) statusEl.textContent = '状态：' + (slots[2].connected || slots[3].connected || slots[4].connected ? '联机中' : '等待加入…');
 }
 
+function gameReady() {
+	var g = netGame();
+	return !!(g && g.state === 'playing' && document.querySelector('canvas'));
+}
+
 function startAll() {
+	if (!gameReady()) {
+		statusEl.textContent = '状态：请先点击游戏里的「开始游戏」，成功后自动开启联机…';
+		startBtn.textContent = '等待游戏开始…';
+		var wait = setInterval(function () {
+			if (!gameReady()) return;
+			clearInterval(wait);
+			statusEl.textContent = '状态：游戏已开始，正在生成联机码…';
+			startAll();
+		}, 800);
+		setTimeout(function () { clearInterval(wait); }, 120000);
+		return;
+	}
 	ROOM = String(1000 + Math.floor(Math.random() * 9000));
 	startBtn.disabled = true; startBtn.style.opacity = '.5'; startBtn.textContent = '联机已开启';
-	ensureStream();
-	for (var s = 2; s <= 4; s++) openChannel(s);
+	for (var s = 2; s <= 4; s++) slots[s].code = ROOM + '-' + s;
 	updatePanel();
+	ensureStream();
+	for (var t = 2; t <= 4; t++) openChannel(t);
 	setInterval(updatePanel, 1000);
 }
 
