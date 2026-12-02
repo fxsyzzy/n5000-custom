@@ -128,5 +128,14 @@ function poll() {
 }
 
 joinBtn.addEventListener('click', connect);
+
+// 支持主控端复制过来的「直接加入链接」：net-join.html?room=1234-3
+try {
+	var qp = new URLSearchParams(location.search).get('room');
+	if (qp) {
+		roomEl.value = qp;
+		setTimeout(function () { connect(); }, 400);
+	}
+} catch (e) { }
 roomEl.addEventListener('keydown', function (e) { if (e.code === 'Enter') connect(); });
 })();
