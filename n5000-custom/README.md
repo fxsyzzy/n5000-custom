@@ -907,3 +907,10 @@ N5000              order 0   分组（展开）
 - 组成：/www/games/flash/index.html（播放页）+ game.swf（用户自有原版文件）+ uffle/（Ruffle 0.8.0 自托管，MIT/Apache 开源）
 - 注意：SWF 版权归原作者/4399 所有，**仅本机局域网使用，未上传到公开仓库**；换设备/重刷后需自行放回 game.swf
 - 首次打开需下载约 20MB SWF + 14MB WASM，建议电脑浏览器；手机可看画面但需外接键盘
+
+### 神兵传奇（本地 Flash 游戏，Ruffle 运行）
+
+- 入口：游戏厅 → 「神兵传奇（Flash 原版）」；直达 http://192.168.88.1/games/shenbing/
+- 组成：/www/games/shenbing/index.html（Ruffle 播放页）+ 主 SWF + mapPic/、monster/、music/（共 72 个文件，24.6MB）
+- 说明：游戏资源为用户本地文件，**仅本机局域网使用，未上传公开仓库**；重刷/换卡后需重新上传
+- Ruffle 复用 /games/flash/ruffle/，无需重复安装
