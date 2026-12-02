@@ -390,38 +390,43 @@ scene.add(buildEdgeLine(-(HALF - 0.2)));
 
 /* ================= 场景装饰 ================= */
 // 看台
-function buildGrandstand(x, z, rotY, len) {
+function buildGrandstandSegmented(startIdx, count, side, offset) {
 	const g = new THREE.Group();
-	const base = new THREE.Mesh(new THREE.BoxGeometry(len, 4, 9), new THREE.MeshStandardMaterial({ color: 0x2b3242, roughness: 0.9 }));
-	base.position.y = 2; g.add(base);
-	const crowd = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.96, 6), new THREE.MeshStandardMaterial({ map: crowdTexture(), roughness: 1 }));
-	crowd.position.set(0, 5.4, 4.5);
-	crowd.rotation.x = -Math.PI / 2.6;
-	g.add(crowd);
-	const roof = new THREE.Mesh(new THREE.BoxGeometry(len * 1.02, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0xd8dde6, roughness: 0.5, metalness: 0.3 }));
-	roof.position.set(0, 9.5, -0.6);
-	roof.rotation.x = 0.06;
-	g.add(roof);
+	const baseMat = new THREE.MeshStandardMaterial({ color: 0x2b3242, roughness: 0.9 });
+	const crowdMat = new THREE.MeshStandardMaterial({ map: crowdTexture(), roughness: 1 });
+	const roofMat = new THREE.MeshStandardMaterial({ color: 0xd8dde6, roughness: 0.5, metalness: 0.3 });
 	const poleMat = new THREE.MeshStandardMaterial({ color: 0x9099a8, metalness: 0.6, roughness: 0.4 });
-	[-len * 0.45, len * 0.45].forEach(px => {
-		const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 9.5, 8), poleMat);
-		pole.position.set(px, 4.75, -4.2);
-		g.add(pole);
-	});
-	g.position.set(x, 0, z);
-	g.rotation.y = rotY;
-	g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+	const SEG = 8;
+	for (let k = 0; k < count; k += SEG) {
+		const i = (startIdx + k) % SAMPLE_N;
+		const p = samples[i], t = tangents[i];
+		const nx = -t.z, nz = t.x;
+		const segLen = 7.5;
+		const grp = new THREE.Group();
+		const base = new THREE.Mesh(new THREE.BoxGeometry(segLen, 4, 8), baseMat);
+		base.position.y = 2; grp.add(base);
+		const crowd = new THREE.Mesh(new THREE.PlaneGeometry(segLen * 0.94, 5), crowdMat);
+		crowd.position.set(0, 5.2, 4.0);
+		crowd.rotation.x = -Math.PI / 2.6;
+		grp.add(crowd);
+		const roof = new THREE.Mesh(new THREE.BoxGeometry(segLen * 1.02, 0.45, 8.6), roofMat);
+		roof.position.set(0, 8.6, -0.4);
+		grp.add(roof);
+		[-segLen * 0.42, segLen * 0.42].forEach(px => {
+			const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 8.8, 8), poleMat);
+			pole.position.set(px, 4.4, -3.8);
+			grp.add(pole);
+		});
+		grp.position.set(p.x + nx * side * offset, 0, p.z + nz * side * offset);
+		grp.rotation.y = Math.atan2(t.x, t.z) + (side > 0 ? 0 : Math.PI);
+		grp.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+		g.add(grp);
+	}
 	return g;
 }
 {
-	const i0 = 30;
-	const p = samples[i0], t = tangents[i0];
-	const nx = -t.z, nz = t.x;
-	scene.add(buildGrandstand(p.x + nx * (HALF + 22), p.z + nz * (HALF + 22), Math.atan2(nx, nz) + Math.PI / 2, 60));
-	const p2 = samples[560];
-	const t2 = tangents[560];
-	const nx2 = -t2.z, nz2 = t2.x;
-	scene.add(buildGrandstand(p2.x - nx2 * (HALF + 22), p2.z - nz2 * (HALF + 22), Math.atan2(-nx2, -nz2) + Math.PI / 2, 70));
+	scene.add(buildGrandstandSegmented(16, 120, 1, HALF + 30));
+	scene.add(buildGrandstandSegmented(520, 110, -1, HALF + 30));
 }
 // 起点龙门架
 {
@@ -469,7 +474,7 @@ function buildGrandstand(x, z, rotY, len) {
 		const x = (Math.random() - 0.5) * 900;
 		const z = (Math.random() - 0.5) * 900;
 		const nr = nearestIndex(x, z);
-		if (nr.d < HALF + 11) continue;
+		if (nr.d < HALF + 18) continue;
 		const s = 0.8 + Math.random() * 0.9;
 		m.makeTranslation(x, 1.5 * s, z);
 		m.scale(new THREE.Vector3(s, s, s));
@@ -566,10 +571,10 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 		const p = samples[ci], t = tangents[ci];
 		const nx = -t.z, nz = t.x;
 		const side = (Math.floor(ci / 100) % 2 === 0) ? 1 : -1;
-		const g = new THREE.Mesh(new THREE.PlaneGeometry(30, 22), gravelMat);
+		const g = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), gravelMat);
 		g.rotation.x = -Math.PI / 2;
 		g.rotation.z = Math.atan2(t.x, t.z);
-		g.position.set(p.x + nx * side * (HALF + 20), 0.012, p.z + nz * side * (HALF + 20));
+		g.position.set(p.x + nx * side * (HALF + 24), 0.012, p.z + nz * side * (HALF + 24));
 		g.receiveShadow = true;
 		scene.add(g);
 	});
@@ -589,52 +594,43 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 		scene.add(box);
 	}
 }
-// ---------- Pit 房 / 维修区 ----------
+// ---------- Pit 房 / 维修区（沿弯道分段）----------
 {
-	const idx = 40;
-	const p0 = samples[idx], t0 = tangents[idx];
-	const nx = -t0.z, nz = t0.x;
-	const rotY = Math.atan2(t0.x, t0.z);
-	const grp = new THREE.Group();
 	const baseMat = new THREE.MeshStandardMaterial({ color: 0x2a3240, roughness: 0.85 });
 	const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x6f9fd0, roughness: 0.12, metalness: 0.5, transparent: true, opacity: 0.85, emissive: 0x1a2c44, emissiveIntensity: 0.6 });
 	const roofMat = new THREE.MeshStandardMaterial({ color: 0xdfe4ec, roughness: 0.5, metalness: 0.3 });
-	// 主体
-	const body = new THREE.Mesh(new THREE.BoxGeometry(64, 7, 12), baseMat);
-	body.position.set(0, 3.5, 0);
-	grp.add(body);
-	// 玻璃幕墙
-	const glass = new THREE.Mesh(new THREE.BoxGeometry(64, 2.4, 0.3), glassMat);
-	glass.position.set(0, 5.2, 6.0);
-	grp.add(glass);
-	// 车库门
-	for (let i = -6; i <= 6; i++) {
-		const door = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x0e1218, roughness: 0.4, metalness: 0.5 }));
-		door.position.set(i * 4.7, 1.7, 6.05);
-		grp.add(door);
-		const lamp = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.18, 0.1), new THREE.MeshStandardMaterial({ color: 0x223344, emissive: i % 2 ? 0xffd54f : 0x33ddff, emissiveIntensity: 1.2 }));
-		lamp.position.set(i * 4.7, 3.5, 6.1);
-		grp.add(lamp);
+	const doorMat = new THREE.MeshStandardMaterial({ color: 0x0e1218, roughness: 0.4, metalness: 0.5 });
+	const SEG = 6, SEG_LEN = 8.4, MODULES = 9;
+	for (let mIdx = 0; mIdx < MODULES; mIdx++) {
+		const i = (28 + mIdx * SEG) % SAMPLE_N;
+		const p = samples[i], t = tangents[i];
+		const nx = -t.z, nz = t.x;
+		const grp = new THREE.Group();
+		const body = new THREE.Mesh(new THREE.BoxGeometry(SEG_LEN, 6.2, 10), baseMat);
+		body.position.y = 3.1; grp.add(body);
+		const glass = new THREE.Mesh(new THREE.BoxGeometry(SEG_LEN, 2.0, 0.25), glassMat);
+		glass.position.set(0, 4.7, 5.0); grp.add(glass);
+		const door = new THREE.Mesh(new THREE.BoxGeometry(SEG_LEN * 0.62, 3.0, 0.2), doorMat);
+		door.position.set(0, 1.6, 5.02); grp.add(door);
+		const lamp = new THREE.Mesh(new THREE.BoxGeometry(SEG_LEN * 0.5, 0.16, 0.1),
+			new THREE.MeshStandardMaterial({ color: 0x223344, emissive: mIdx % 2 ? 0xffd54f : 0x33ddff, emissiveIntensity: 1.4 }));
+		lamp.position.set(0, 3.3, 5.06); grp.add(lamp);
+		const roof = new THREE.Mesh(new THREE.BoxGeometry(SEG_LEN + 0.4, 0.5, 11), roofMat);
+		roof.position.set(0, 6.5, 0); grp.add(roof);
+		grp.position.set(p.x + nx * (HALF + 26), 0, p.z + nz * (HALF + 26));
+		grp.rotation.y = Math.atan2(t.x, t.z);
+		grp.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+		scene.add(grp);
 	}
-	// 屋顶
-	const roof = new THREE.Mesh(new THREE.BoxGeometry(66, 0.6, 13.5), roofMat);
-	roof.position.set(0, 7.3, 0);
-	grp.add(roof);
-	grp.position.set(p0.x + nx * (HALF + 20), 0, p0.z + nz * (HALF + 20));
-	grp.rotation.y = rotY;
-	grp.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-	scene.add(grp);
-
-	// 维修区矮墙
+	// 维修区矮墙（贴赛道，不侵入）
 	const wallMat = new THREE.MeshStandardMaterial({ color: 0xd8dde6, roughness: 0.7 });
-	for (let i = 0; i < 22; i++) {
-		const ii = (idx - 8 + i * 2 + SAMPLE_N) % SAMPLE_N;
+	for (let i = 0; i < 40; i++) {
+		const ii = (20 + i * 2) % SAMPLE_N;
 		const pp = samples[ii], tt = tangents[ii];
 		const nnx = -tt.z, nnz = tt.x;
-		const w = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.0, 0.35), wallMat);
-		w.position.set(pp.x + nnx * (HALF + 6.2), 0.5, pp.z + nnz * (HALF + 6.2));
+		const w = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.95, 0.3), wallMat);
+		w.position.set(pp.x + nnx * (HALF + 9.5), 0.48, pp.z + nnz * (HALF + 9.5));
 		w.rotation.y = Math.atan2(tt.x, tt.z);
-		w.castShadow = true;
 		scene.add(w);
 	}
 }
@@ -656,7 +652,7 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 		flag.position.set(0, 4.6, 0.9);
 		flag.rotation.y = Math.PI / 2;
 		g.add(flag);
-		g.position.set(pp.x + nnx * side * (HALF + 9), 0, pp.z + nnz * side * (HALF + 9));
+		g.position.set(pp.x + nnx * side * (HALF + 12), 0, pp.z + nnz * side * (HALF + 12));
 		g.traverse(o => { if (o.isMesh) o.castShadow = true; });
 		scene.add(g);
 	});
@@ -682,14 +678,14 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 		const pp = samples[ci], tt = tangents[ci];
 		const nnx = -tt.z, nnz = tt.x;
 		const side = (Math.floor(ci / 100) % 2 === 0) ? 1 : -1;
-		const net = new THREE.Mesh(new THREE.PlaneGeometry(42, 9), netMat);
-		net.position.set(pp.x + nnx * side * (HALF + 13), 4.5, pp.z + nnz * side * (HALF + 13));
+		const net = new THREE.Mesh(new THREE.PlaneGeometry(28, 9), netMat);
+		net.position.set(pp.x + nnx * side * (HALF + 17), 4.5, pp.z + nnz * side * (HALF + 17));
 		net.rotation.y = Math.atan2(tt.x, tt.z) + Math.PI / 2;
 		scene.add(net);
 		for (let k = -3; k <= 3; k++) {
 			const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 9, 6), postMat2);
-			const px = pp.x + nnx * side * (HALF + 13) + tt.x * k * 6;
-			const pz = pp.z + nnz * side * (HALF + 13) + tt.z * k * 6;
+			const px = pp.x + nnx * side * (HALF + 17) + tt.x * k * 6;
+			const pz = pp.z + nnz * side * (HALF + 17) + tt.z * k * 6;
 			post.position.set(px, 4.5, pz);
 			scene.add(post);
 		}
@@ -705,7 +701,7 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 		const side = (i % 2 === 0) ? 1 : -1;
 		const board = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 0.14),
 			new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.55, metalness: 0.2 }));
-		board.position.set(pp.x + nnx * side * (HALF + 7.6), 0.55, pp.z + nnz * side * (HALF + 7.6));
+		board.position.set(pp.x + nnx * side * (HALF + 10.5), 0.55, pp.z + nnz * side * (HALF + 10.5));
 		board.rotation.y = Math.atan2(tt.x, tt.z);
 		scene.add(board);
 	}
@@ -723,7 +719,7 @@ scene.add(buildBarrier(-(HALF + 5.4), 1.15, 0x9aa4b2));
 		const x = (Math.random() - 0.5) * 950;
 		const z = (Math.random() - 0.5) * 950;
 		const nr = nearestIndex(x, z);
-		if (nr.d < HALF + 16) continue;
+		if (nr.d < HALF + 22) continue;
 		const sc = 0.7 + Math.random() * 0.8;
 		m.makeTranslation(x, 4.5 * sc, z);
 		m.scale(new THREE.Vector3(sc, sc, sc));
@@ -776,11 +772,15 @@ function createCar(bodyColor, accentColor) {
 		return mesh;
 	}
 
-	// 单体壳
-	add(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.4, 1.9), bodyMat), 0, 0.5, 0.0, 0, 0, 0, true);
+	// 单体壳（敞篷座舱：底板 + 侧壁 + 前后隔板，上方开放）
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 2.1), carbon), 0, 0.3, 0.05, 0, 0, 0, true);
 	[-1, 1].forEach(sx => {
-		add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 1.7), bodyMat), sx * 0.32, 0.42, 0.0, 0, 0, sx * 0.12, true);
+		add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 1.95), bodyMat), sx * 0.27, 0.43, 0.05, 0, 0, sx * 0.1, true);
 	});
+	// 前隔板（低矮，不挡车手）
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.1), bodyMat), 0, 0.5, 1.02, 0, 0, 0, true);
+	// 后隔板
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.3, 0.12), bodyMat), 0, 0.55, -0.95, 0, 0, 0, true);
 	// 长鼻锥
 	{
 		const prof = [];
@@ -847,12 +847,12 @@ function createCar(bodyColor, accentColor) {
 	// 进气箱 + T-Cam
 	const airbox = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 14), bodyMat);
 	airbox.scale.set(0.82, 1.05, 1.35);
-	airbox.position.set(0, 1.06, -0.5);
+	airbox.position.set(0, 1.08, -0.72);
 	airbox.castShadow = true;
 	g.add(airbox);
 	const intake = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), carbon);
 	intake.scale.set(1, 1.35, 1);
-	intake.position.set(0, 1.1, -0.16);
+	intake.position.set(0, 1.1, -0.4);
 	g.add(intake);
 	add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), carbon), 0, 1.38, -0.5);
 	add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.045, 0.1), carbon), 0, 1.55, -0.5);
@@ -871,37 +871,46 @@ function createCar(bodyColor, accentColor) {
 		g.add(mir);
 	});
 	// 座舱空腔 + 车手
-	add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.85), carbon), 0, 0.71, 0.32);
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.85), carbon), 0, 0.6, 0.3);
 	const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 8, 22), accentMat);
 	rim.rotation.x = Math.PI / 2;
 	rim.scale.set(1, 1.7, 1);
-	rim.position.set(0, 0.72, 0.32);
+	rim.position.set(0, 0.6, 0.3);
 	g.add(rim);
 	const driver = new THREE.Group();
-	const seat = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.1), carbon);
-	seat.position.set(0, 0.78, 0.02);
+	const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.08), new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.9 }));
+	seat.position.set(0, 0.72, -0.02);
 	driver.add(seat);
-	const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.2, 4, 10), suitMat);
-	torso.position.set(0, 0.72, 0.26);
+	// 躯干（亮色赛车服，明显区别于车身）
+	const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.24, 4, 12), suitMat);
+	torso.position.set(0, 0.72, 0.18);
 	driver.add(torso);
-	const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 14), helmetMat);
-	helmet.position.set(0, 0.96, 0.28);
+	// 肩部
+	[-1, 1].forEach(sx => {
+		const sh = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), suitMat);
+		sh.position.set(sx * 0.13, 0.78, 0.2);
+		driver.add(sh);
+	});
+	// 头盔（亮色 + 深色面罩 + 白色条纹）
+	const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.175, 22, 16), helmetMat);
+	helmet.position.set(0, 1.0, 0.24);
 	driver.add(helmet);
-	const visor = new THREE.Mesh(new THREE.SphereGeometry(0.158, 20, 12, Math.PI * 0.75, Math.PI * 0.5, Math.PI * 0.35, Math.PI * 0.35), carbon);
-	visor.position.set(0, 0.96, 0.28);
+	const visor = new THREE.Mesh(new THREE.SphereGeometry(0.178, 22, 14, Math.PI * 0.72, Math.PI * 0.56, Math.PI * 0.32, Math.PI * 0.36),
+		new THREE.MeshPhysicalMaterial({ color: 0x0a0c10, roughness: 0.06, metalness: 0.5, clearcoat: 1 }));
+	visor.position.set(0, 1.0, 0.24);
 	driver.add(visor);
-	const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.018, 5, 16, Math.PI), whiteMat);
-	stripe.position.set(0, 0.96, 0.28);
+	const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 6, 18, Math.PI), whiteMat);
+	stripe.position.set(0, 1.0, 0.24);
 	stripe.rotation.x = Math.PI / 2;
 	driver.add(stripe);
-	const sw = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 6, 14, Math.PI * 1.45), carbon);
-	sw.position.set(0, 0.8, 0.55);
-	sw.rotation.x = -0.55;
+	const sw = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.024, 6, 16, Math.PI * 1.45), carbon);
+	sw.position.set(0, 0.86, 0.5);
+	sw.rotation.x = -0.5;
 	sw.rotation.z = Math.PI * 0.78;
 	driver.add(sw);
 	driver.traverse(o => { if (o.isMesh) o.castShadow = true; });
 	g.add(driver);
-	add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.14), accentMat), 0, 0.9, 0.06);
+	add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.14), accentMat), 0, 0.82, -0.12);
 	// 悬挂
 	[[1.55, 1], [-1.55, -1]].forEach(([z]) => {
 		[-1, 1].forEach(sx => {
