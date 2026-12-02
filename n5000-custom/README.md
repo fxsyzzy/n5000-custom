@@ -891,3 +891,12 @@ N5000              order 0   分组（展开）
   主控端用合成 KeyboardEvent 注入游戏（玩原版即可，无需改动游戏代码）
 - 要求：两台设备同一 WiFi、浏览器支持 WebRTC（Chrome/Edge/Safari 新版）；声音在主控端
 - 注意：基于画面传输，延迟取决于局域网质量（一般 30-100ms）；如 P2P 连接失败会改用公网 STUN
+
+### 精灵勇者物语 · 局域网联机（HTTP 轮询版，最稳）
+
+- 主控端：/games/jingling/net2.html（打开即显示 3 个联机码，点码复制加入链接）
+- 加入端：/games/jingling/net-join2.html?room=xxxx-3（或输入 xxxx / xxxx-2/3/4）
+- 原理：主控端约 8 帧/秒上传缩小版 JPEG 画面到 /cgi-bin/n5000-netsync；
+  加入端轮询取帧显示，按键以 HTTP POST 回传；主控端轮询各玩家按键状态注入 P2/P3/P4
+- 优点：不依赖 WebRTC/STUN，微信内置浏览器也能用；延迟约 100~300ms
+- 旧版 WebRTC 页面（net.html/net-join.html）保留作备用
