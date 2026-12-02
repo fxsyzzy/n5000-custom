@@ -1,0 +1,194 @@
+#!/usr/bin/lua
+-- N5000 局域网联机五子棋后端（Lua，无需额外依赖）
+-- 状态：/tmp/n5000-gomoku-<room>.json
+-- 请求：POST JSON {room,pid,name,action:"join|tick|place|reset",x,y}
+
+local jsonc = require("luci.jsonc")
+
+local function out()
+	io.write("Content-Type: application/json; charset=utf-8\r\n")
+	io.write("Cache-Control: no-store\r\n\r\n")
+end
+
+local function now() return os.time() + (os.clock() % 1) end
+
+local function body()
+	local len = tonumber(os.getenv("CONTENT_LENGTH") or "0")
+	if not len or len <= 0 or len > 4096 then return "" end
+	return io.read(len) or ""
+end
+
+local function clean(s, max)
+	s = tostring(s or ""):gsub("[^%w_%-\128-\255]", "")
+	if #s > max then s = s:sub(1, max) end
+	return s
+end
+
+local function read_state(path)
+	local f = io.open(path, "r")
+	if not f then return nil end
+	local t = f:read("*a") or ""
+	f:close()
+	local ok, v = pcall(jsonc.parse, t)
+	if ok and type(v) == "table" then return v end
+	return nil
+end
+
+local function write_state(path, s)
+	local f = io.open(path .. ".tmp", "w")
+	if not f then return end
+	f:write(jsonc.stringify(s))
+	f:close()
+	os.rename(path .. ".tmp", path)
+end
+
+local function new_state(room)
+	local cells = {}
+	for i = 1, 225 do cells[i] = 0 end
+	return {
+		room = room, cells = cells, players = {},
+		turn = 1, phase = "waiting", win = { color = 0, line = {} },
+		last = { x = -1, y = -1, c = 0 }, ts = now(),
+		msg = "等待第二名玩家加入…（黑方先手）"
+	}
+end
+
+local function count_players(s)
+	local n = 0
+	for _ in pairs(s.players) do n = n + 1 end
+	return n
+end
+
+local function color_of(s, pid)
+	local p = s.players[pid]
+	return p and p.color or 0
+end
+
+local function check_win(s, x, y, c)
+	local dirs = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 1, -1 } }
+	local function cell(xx, yy)
+		if xx < 0 or xx > 14 or yy < 0 or yy > 14 then return -1 end
+		return s.cells[yy * 15 + xx + 1]
+	end
+	for _, d in ipairs(dirs) do
+		local line = { y * 15 + x + 1 }
+		local cnt = 1
+		for k = 1, 4 do
+			local xx, yy = x + d[1] * k, y + d[2] * k
+			if cell(xx, yy) ~= c then break end
+			cnt = cnt + 1
+			line[#line + 1] = yy * 15 + xx + 1
+		end
+		for k = 1, 4 do
+			local xx, yy = x - d[1] * k, y - d[2] * k
+			if cell(xx, yy) ~= c then break end
+			cnt = cnt + 1
+			line[#line + 1] = yy * 15 + xx + 1
+		end
+		if cnt >= 5 then return line end
+	end
+	return nil
+end
+
+local function handle(req)
+	local room = clean(req.room, 16)
+	if room == "" then room = "N5000" end
+	local pid = clean(req.pid, 20)
+	if pid == "" then pid = "g" .. tostring(math.random(100000, 999999)) end
+	local path = "/tmp/n5000-gomoku-" .. room .. ".json"
+	local s = read_state(path) or new_state(room)
+	local action = tostring(req.action or "tick")
+
+	if action == "reset" then
+		local players = s.players
+		for _, p in pairs(players) do p.last = now() end
+		s = new_state(room)
+		s.players = players
+		s.phase = (count_players(s) >= 2) and "playing" or "waiting"
+		s.msg = "新的一局，黑方先手"
+		write_state(path, s)
+		out()
+		io.write(jsonc.stringify({ ok = true, pid = pid, state = s }))
+		return
+	end
+
+	local p = s.players[pid]
+	if not p then
+		local n = count_players(s)
+		local color = 0
+		if n == 0 then color = 1 elseif n == 1 then color = 2 end
+		p = { name = tostring(req.name or "玩家"):sub(1, 10), color = color, last = now(), score = 0 }
+		s.players[pid] = p
+		if count_players(s) >= 2 and s.phase == "waiting" then
+			s.phase = "playing"
+			s.msg = "对局开始，黑方先手"
+		end
+	end
+	p.name = tostring(req.name or p.name or "玩家"):sub(1, 10)
+	p.last = now()
+
+	if action == "place" then
+		local x, y = tonumber(req.x), tonumber(req.y)
+		local c = p.color
+		if s.phase ~= "playing" then
+			s.msg = "对局还没开始，等待对手加入…"
+		elseif c == 0 then
+			s.msg = "你是观战者，不能落子"
+		elseif c ~= s.turn then
+			s.msg = "还没轮到你落子"
+		elseif not x or not y or x < 0 or x > 14 or y < 0 or y > 14 then
+			s.msg = "坐标无效"
+		elseif s.cells[y * 15 + x + 1] ~= 0 then
+			s.msg = "这个位置已经有棋子了"
+		else
+			s.cells[y * 15 + x + 1] = c
+			s.last = { x = x, y = y, c = c }
+			local line = check_win(s, x, y, c)
+			if line then
+				s.phase = "win"
+				s.win = { color = c, line = line }
+				s.msg = (c == 1 and "黑方" or "白方") .. "五子连珠，获胜！"
+			else
+				s.turn = (c == 1) and 2 or 1
+				s.msg = "轮到" .. ((s.turn == 1) and "黑方" or "白方") .. "落子"
+			end
+		end
+	elseif action == "leave" and p.color ~= 0 then
+		-- 离开不释放颜色，避免中途换人；30 秒无心跳后由清理逻辑处理
+		p.last = now() - 25
+	end
+
+	-- 清理超时玩家（30 秒无心跳）
+	local t = now()
+	local changed = false
+	for id, pp in pairs(s.players) do
+		if t - (pp.last or t) > 30 then
+			s.players[id] = nil
+			changed = true
+			if pp.color ~= 0 and s.phase ~= "win" then
+				s.phase = "waiting"
+				s.msg = (pp.color == 1 and "黑方" or "白方") .. "已离开，等待玩家加入…"
+			end
+		end
+	end
+	if changed then s.ts = t end
+
+	write_state(path, s)
+	out()
+	io.write(jsonc.stringify({ ok = true, pid = pid, state = s }))
+end
+
+local function main()
+	local raw = body()
+	local req = {}
+	if raw ~= "" then
+		local ok, v = pcall(jsonc.parse, raw)
+		if ok and type(v) == "table" then req = v end
+	end
+	local ok, err = pcall(handle, req)
+	if not ok then
+		io.write(jsonc.stringify({ ok = false, error = tostring(err) }))
+	end
+end
+
+main()
