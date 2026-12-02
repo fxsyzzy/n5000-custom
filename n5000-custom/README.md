@@ -900,3 +900,10 @@ N5000              order 0   分组（展开）
   加入端轮询取帧显示，按键以 HTTP POST 回传；主控端轮询各玩家按键状态注入 P2/P3/P4
 - 优点：不依赖 WebRTC/STUN，微信内置浏览器也能用；延迟约 100~300ms
 - 旧版 WebRTC 页面（net.html/net-join.html）保留作备用
+
+### 勇者之路 · 精灵物语（4399 原版 Flash，Ruffle 运行）
+
+- 入口：游戏厅 → 「勇者之路 · 精灵物语（4399 原版）」；直达 http://192.168.88.1/games/flash/
+- 组成：/www/games/flash/index.html（播放页）+ game.swf（用户自有原版文件）+ uffle/（Ruffle 0.8.0 自托管，MIT/Apache 开源）
+- 注意：SWF 版权归原作者/4399 所有，**仅本机局域网使用，未上传到公开仓库**；换设备/重刷后需自行放回 game.swf
+- 首次打开需下载约 20MB SWF + 14MB WASM，建议电脑浏览器；手机可看画面但需外接键盘
