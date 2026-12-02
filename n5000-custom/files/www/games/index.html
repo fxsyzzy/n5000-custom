@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DeepWrt 游戏厅 · 勇者之路</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1020;color:#e8f2ff;font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#gamewrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#16213e,#0b1020)}
+canvas{max-width:100%;max-height:100%;display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5);touch-action:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:8px 14px;display:flex;gap:14px;align-items:center;font-size:13px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#hud .pl{display:flex;align-items:center;gap:6px}
+#hud .dot{width:9px;height:9px;border-radius:50%}
+#hud .bar{width:70px;height:7px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+#hud .bar i{display:block;height:100%;background:#3ddc84;width:100%}
+#phase{position:absolute;top:44px;left:50%;transform:translateX(-50%);font-size:15px;font-weight:700;padding:4px 16px;border-radius:999px;background:rgba(11,16,32,.7);border:1px solid rgba(120,200,255,.25);pointer-events:none}
+#tips{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11.5px;opacity:.55;white-space:nowrap;pointer-events:none}
+#msg{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);font-size:13px;color:#ffe082;opacity:.9;pointer-events:none;text-shadow:0 1px 3px #000;max-width:90%;text-align:center}
+/* 大厅 */
+#lobby{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(7,10,20,.92);z-index:10;backdrop-filter:blur(6px)}
+#lobby .card{width:min(440px,90vw);padding:22px;border-radius:16px;background:linear-gradient(180deg,#182645,#101a30);border:1px solid rgba(120,200,255,.25);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#lobby h1{margin:0 0 2px;font-size:21px;letter-spacing:.5px}
+#lobby .sub{font-size:12px;opacity:.6;margin-bottom:16px}
+#lobby label{display:block;font-size:12px;opacity:.75;margin:10px 0 4px}
+#lobby input{width:100%;padding:10px 12px;border-radius:9px;border:1px solid rgba(120,200,255,.28);background:rgba(10,18,34,.8);color:#e8f2ff;font:inherit;outline:none}
+#lobby input:focus{border-color:#4da3ff}
+#lobby .row{display:flex;gap:10px;margin-top:16px}
+#lobby button{flex:1;padding:11px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;background:linear-gradient(180deg,#4da3ff,#2f7fe0);color:#fff}
+#lobby button.sec{background:rgba(120,200,255,.12);border:1px solid rgba(120,200,255,.3);color:#cfe6ff}
+#lobby button:disabled{opacity:.5}
+#lobby .hint{font-size:11.5px;opacity:.5;margin-top:14px;line-height:1.7}
+#lobby .err{color:#ff8a8a;font-size:12px;margin-top:8px;min-height:16px}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:rgba(255,90,90,.92);padding:8px 16px;border-radius:8px;font-size:13px;display:none;z-index:99}
+@media(max-width:600px){#hud{font-size:11px;gap:8px;padding:6px 8px}#hud .bar{width:48px}#tips{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="gamewrap">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div id="hud"></div>
+    <div id="phase">准备中…</div>
+    <div id="msg"></div>
+    <div id="tips">A/D 移动 · K/空格 跳 · J 攻击 · C 换武器 · 手机可触控</div>
+  </div>
+  <div id="lobby">
+    <div class="card">
+      <h1>DeepWrt 游戏厅</h1>
+      <div class="sub">勇者之路 · 局域网联机版（原创横版闯关）</div>
+      <label>你的昵称</label>
+      <input id="nick" maxlength="10" placeholder="勇者名字" value="勇者">
+      <label>房间号（同一房间即可一起玩）</label>
+      <input id="room" maxlength="12" placeholder="房间号" value="N5000">
+      <div class="row">
+        <button id="join">加入房间</button>
+        <button id="reset" class="sec">重开一局</button>
+      </div>
+      <div class="err" id="err"></div>
+      <div class="hint">
+        · 同一个 WiFi 下的手机/电脑打开本页即可联机（最多 4 人）<br>
+        · 目标：清光小怪 → 击败魔王，团队共享进度<br>
+        · 保持网络连接，掉线 20 秒会被移出房间
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
