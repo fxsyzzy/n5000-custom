@@ -113,62 +113,71 @@ var offCtx = offCv.getContext('2d');
 function drawFrameHUD(ctx, w, h, g) {
 	ctx.save();
 	ctx.fillStyle = 'rgba(8,14,26,.55)';
-	ctx.fillRect(0, 0, w, 30);
-	ctx.font = 'bold 13px sans-serif';
+	ctx.fillRect(0, 0, w, 22);
+	ctx.font = 'bold 10px sans-serif';
 	ctx.textBaseline = 'middle';
 	var x = 10;
 	(g.players || []).forEach(function (p, i) {
 		var hp = Math.max(0, Math.round(p.hp || 0));
 		ctx.fillStyle = ['#7ec8ff', '#ffb74d', '#7ed957', '#ff6b9d'][i % 4] || '#fff';
-		ctx.fillText('P' + (i + 1), x, 15); x += 24;
+		ctx.fillText('P' + (i + 1), x, 11); x += 18;
 		ctx.fillStyle = 'rgba(255,255,255,.25)';
-		ctx.fillRect(x, 9, 70, 12);
+		ctx.fillRect(x, 6, 48, 9);
 		ctx.fillStyle = hp > 0 ? '#3ddc84' : '#e05a5a';
-		ctx.fillRect(x, 9, 70 * Math.min(1, hp / (p.maxHp || 1)), 12);
+		ctx.fillRect(x, 6, 48 * Math.min(1, hp / (p.maxHp || 1)), 9);
 		ctx.fillStyle = '#fff';
-		ctx.fillText(hp + '', x + 75, 15);
-		x += 116;
+		ctx.fillText(hp + '', x + 51, 11);
+		x += 88;
 	});
 	ctx.textAlign = 'right';
 	ctx.fillStyle = '#ffe082';
 	var stageTxt = (g.lv ? (g.lv.badge || '') : '') + ' 波次 ' + ((g.wave || 0) + 1);
-	ctx.fillText('金币 ' + (g.gold || 0) + ' · ' + stageTxt, w - 10, 15);
+	ctx.fillText('金币 ' + (g.gold || 0) + ' · ' + stageTxt, w - 8, 11);
 	ctx.textAlign = 'left';
 	ctx.fillStyle = 'rgba(255,255,255,.35)';
-	ctx.font = '11px sans-serif';
-	ctx.fillText('远程画面', w - 76, h - 10);
+	ctx.font = '9px sans-serif';
+	ctx.fillText('远程画面', w - 64, h - 8);
 	ctx.restore();
 }
 
-var frameBusy = false;
-function postFrame() {
+var posting = false, pendingBlob = null, fpsMark = 0, fpsCount = 0, fpsVal = 0;
+
+function sendLatest() {
+	if (posting || !pendingBlob) return;
+	var blob = pendingBlob; pendingBlob = null;
+	posting = true;
+	var t0 = performance.now();
+	fetch('/cgi-bin/n5000-netsync?action=frame&room=' + encodeURIComponent(ROOM), {
+		method: 'POST', cache: 'no-store',
+		headers: { 'Content-Type': 'image/jpeg' },
+		body: blob
+	}).then(function () {
+		sentFrames++; fpsCount++;
+	}).catch(function () { }).then(function () {
+		posting = false;
+		if (pendingBlob) sendLatest();
+	});
+}
+
+function captureFrame() {
 	if (!running) return;
-	if (frameBusy) { setTimeout(postFrame, 60); return; }
 	var g = netGame();
 	var cv = document.getElementById('gameCanvas') || document.querySelector('canvas');
-	if (!cv || !g || g.state !== 'playing') { setTimeout(postFrame, 200); return; }
+	if (!cv || !g || g.state !== 'playing') { setTimeout(captureFrame, 250); return; }
 	try {
-		var tw = 800, th = Math.round(tw * cv.height / cv.width) || 450;
+		var tw = 640, th = Math.round(tw * cv.height / cv.width) || 360;
 		if (offCv.width !== tw || offCv.height !== th) { offCv.width = tw; offCv.height = th; }
 		offCtx.drawImage(cv, 0, 0, tw, th);
 		drawFrameHUD(offCtx, tw, th, g);
-		var data = offCv.toDataURL('image/jpeg', 0.6).split(',')[1];
-		frameBusy = true;
-		fetch('/cgi-bin/n5000-netsync', {
-			method: 'POST', cache: 'no-store',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ action: 'frame', room: ROOM, data: data })
-		}).then(function () { sentFrames++; }).catch(function () { }).then(function () {
-			frameBusy = false;
-			setTimeout(postFrame, 90);
-		});
-	} catch (e) {
-		frameBusy = false;
-		setTimeout(postFrame, 200);
-	}
+		offCv.toBlob(function (blob) {
+			if (!blob) return;
+			pendingBlob = blob;
+			sendLatest();
+		}, 'image/jpeg', 0.45);
+	} catch (e) { }
 }
 
-/* ---------- 输入轮询 ---------- */
+/* ---------- 输入轮询/* ---------- 输入轮询 ---------- */
 function applySlot(slot, state) {
 	try {
 		var map = keyMapFor(slot);
@@ -225,7 +234,7 @@ function updatePanel() {
 		}
 	}
 	hpEl.innerHTML = (hp.length ? hp.join(' · ') + '<br>' : '') +
-		'帧 ' + sentFrames + ' | 输入 ' + recvInputs + ' | ' + mountNote;
+		'帧 ' + sentFrames + '（' + fpsVal + '/秒）| 输入 ' + recvInputs + ' | ' + mountNote;
 	if (running && gameReady()) setStatus('联机中：把码发给对方，点码复制加入链接');
 	else if (running) setStatus('已开启：请点游戏里的「开始游戏」');
 }
@@ -241,7 +250,8 @@ startBtn.addEventListener('click', function () {
 	running = true;
 	startBtn.disabled = true; startBtn.style.opacity = '.5'; startBtn.textContent = '联机已开启';
 	setStatus('已开启：等待画面和玩家…');
-	setInterval(postFrame, 130);
+	setInterval(captureFrame, 70);
+	setInterval(function(){ fpsVal = fpsCount; fpsCount = 0; }, 1000);
 	setInterval(pollInputs, 100);
 	updatePanel();
 });
