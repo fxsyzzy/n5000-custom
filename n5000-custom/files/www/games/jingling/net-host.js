@@ -183,10 +183,14 @@ function buildUI() {
 	panel.appendChild(statusEl);
 	codeEl = document.createElement('div'); codeEl.style.cssText = 'margin:8px 0 4px;line-height:1.9';
 	codeEl.addEventListener('click', function (e) {
-		var t = (e.target && e.target.textContent) ? e.target.textContent : '';
-		var m = t.match(/\d{3,6}-[234]/);
-		if (!m) return;
-		try { navigator.clipboard.writeText(m[0]); } catch (err) { }
+		var code = (e.target && e.target.getAttribute) ? e.target.getAttribute('data-code') : null;
+		if (!code) {
+			var t = (e.target && e.target.textContent) ? e.target.textContent : '';
+			var m = t.match(/\d{3,6}-[234]/); if (!m) return; code = m[0];
+		}
+		var link = location.origin + location.pathname.replace('net.html', 'net-join.html') + '?room=' + code;
+		try { navigator.clipboard.writeText(link); } catch (err) { }
+		if (statusEl) { statusEl.textContent = '已复制加入链接：' + code + '（手机打开自动连接）'; }
 	});
 	hpEl = document.createElement('div'); hpEl.style.cssText = 'margin-top:6px;opacity:.75;font-size:11.5px';
 	panel.appendChild(hpEl);
@@ -212,9 +216,9 @@ function updatePanel() {
 	for (var s = 2; s <= 4; s++) {
 		var st = slots[s];
 		if (!st.code) continue;
-		lines.push('玩家' + s + '：<b>' + st.code + '</b> ' + (st.connected ? '🟢已连接' : '⚪等待'));
+		lines.push('玩家' + s + '：<b data-code="' + st.code + '" style="cursor:pointer;text-decoration:underline dotted">' + st.code + '</b> ' + (st.connected ? '🟢已连接' : '⚪等待'));
 	}
-	codeEl.innerHTML = lines.join('<br>') + '<div style="opacity:.5;font-size:10.5px;margin-top:4px">点联机码可复制</div>';
+	codeEl.innerHTML = lines.join('<br>') + '<div style="opacity:.5;font-size:10.5px;margin-top:4px">点联机码可复制「直接加入链接」，手机打开自动连接</div>';
 	var g = netGame();
 	var hp = [];
 	if (g && g.players) {
