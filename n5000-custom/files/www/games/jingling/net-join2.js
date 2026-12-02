@@ -1,22 +1,47 @@
-/* 精灵勇者物语 · 联机加入端（HTTP 轮询版）：拉取画面帧 + 上传按键状态 */
+/* 精灵勇者物语 · 联机加入端（HTTP 轮询 · canvas 绘制版）
+ * 用 canvas 绘制每一帧，不换 img，彻底消除闪烁；带帧序号避免重复传输。
+ */
 (function () {
 'use strict';
-var shot = document.getElementById('shot');
+var view = document.getElementById('view');
+var vctx = view.getContext('2d', { alpha: false });
 var roomEl = document.getElementById('room');
 var joinBtn = document.getElementById('join');
 var lobby = document.getElementById('lobby');
 var stat = document.getElementById('stat');
 var statusLine = document.getElementById('status');
 var toastEl = document.getElementById('toast');
-var BASE = '', SLOT = '2', running = false, frames = 0, lastFrameAt = 0;
-var objUrl = null, busy = false;
+var BASE = '', SLOT = '2', running = false, frames = 0, lastFrameAt = 0, lastSeq = 0;
+var DPR = Math.min(window.devicePixelRatio || 1, 2);
+var lastBitmap = null;
+
+function resize() {
+	view.width = Math.floor(window.innerWidth * DPR);
+	view.height = Math.floor(window.innerHeight * DPR);
+	vctx.fillStyle = '#000';
+	vctx.fillRect(0, 0, view.width, view.height);
+	if (lastBitmap) paint(lastBitmap);
+}
+window.addEventListener('resize', resize);
+resize();
 
 function toast(t) {
 	toastEl.textContent = t; toastEl.style.display = 'block';
-	clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2400);
+	clearTimeout(toast._t); toastEl._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2400);
 }
 function setStatus(t) { statusLine.textContent = t || ''; }
 function setStat(t) { stat.textContent = t; }
+
+function paint(bmp) {
+	var iw = bmp.width || bmp.naturalWidth, ih = bmp.height || bmp.naturalHeight;
+	if (!iw || !ih) return;
+	var cw = view.width, ch = view.height;
+	var s = Math.min(cw / iw, ch / ih);
+	var dw = iw * s, dh = ih * s;
+	vctx.fillStyle = '#000';
+	vctx.fillRect(0, 0, cw, ch);
+	vctx.drawImage(bmp, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+}
 
 function parseCode() {
 	var raw = (roomEl.value || '').trim().replace(/[^0-9\-]/g, '');
@@ -28,45 +53,53 @@ function parseCode() {
 	return BASE.length >= 3;
 }
 
-var shownUrl = null;
-function showFrame(blob) {
-	var url = URL.createObjectURL(blob);
-	var im = new Image();
-	im.onload = function () {
-		var old = shownUrl;
-		shot.src = url;
-		shownUrl = url;
-		if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1500);
-		frames++;
-		lastFrameAt = Date.now();
-		setStat('已连接 · 玩家' + SLOT);
-		setStatus('');
-		nextPoll(120);
-	};
-	im.onerror = function () { URL.revokeObjectURL(url); nextPoll(300); };
-	im.src = url;
-}
-
 function nextPoll(ms) {
 	if (!running) return;
-	setTimeout(pollFrame, ms);
+	setTimeout(pollFrame, ms || 60);
 }
 
 function pollFrame() {
 	if (!running) return;
-	fetch('/cgi-bin/n5000-netsync?action=frame&room=' + encodeURIComponent(BASE) + '&t=' + Date.now(), { cache: 'no-store' })
+	fetch('/cgi-bin/n5000-netsync?action=frame&room=' + encodeURIComponent(BASE) + '&seq=' + lastSeq + '&t=' + Date.now(), { cache: 'no-store' })
 		.then(function (r) {
+			if (r.status === 304) { nextPoll(40); return null; }
 			if (!r.ok) throw new Error('no frame');
-			return r.blob();
+			var seq = parseInt(r.headers.get('X-Frame-Seq') || '0', 10);
+			return r.blob().then(function (blob) {
+				if (!blob || blob.size < 500) throw new Error('small');
+				return { blob: blob, seq: seq };
+			});
 		})
-		.then(function (blob) {
-			if (!blob || blob.size < 500) throw new Error('small');
-			showFrame(blob);
+		.then(function (res) {
+			if (!res) return;
+			lastSeq = res.seq || lastSeq;
+			if (window.createImageBitmap) {
+				createImageBitmap(res.blob).then(function (bmp) {
+					if (lastBitmap && lastBitmap.close) lastBitmap.close();
+					lastBitmap = bmp;
+					paint(bmp);
+					frames++; lastFrameAt = Date.now();
+					setStat('已连接 · 玩家' + SLOT + ' · ' + frames + ' 帧');
+					setStatus('');
+					nextPoll(60);
+				}).catch(function () { nextPoll(200); });
+			} else {
+				var url = URL.createObjectURL(res.blob);
+				var im = new Image();
+				im.onload = function () {
+					paint(im);
+					URL.revokeObjectURL(url);
+					frames++; lastFrameAt = Date.now();
+					setStat('已连接 · 玩家' + SLOT + ' · ' + frames + ' 帧');
+					setStatus('');
+					nextPoll(60);
+				};
+				im.onerror = function () { URL.revokeObjectURL(url); nextPoll(200); };
+				im.src = url;
+			}
 		})
 		.catch(function () {
-			if (Date.now() - lastFrameAt > 3000) {
-				setStatus('等待主控端画面…（主控端需点「开启联机」并「开始游戏」）');
-			}
+			if (Date.now() - lastFrameAt > 3000) setStatus('等待主控端画面…（主控端需点「开启联机」并「开始游戏」）');
 			nextPoll(350);
 		});
 }
@@ -102,9 +135,10 @@ function start() {
 	if (!parseCode()) { toast('请输入主控端的联机码，例如 1234-3'); return; }
 	lobby.style.display = 'none';
 	running = true;
+	lastSeq = 0;
 	setStat('连接中 · 玩家' + SLOT);
 	setStatus('正在获取画面…');
-	nextPoll(100);
+	nextPoll(0);
 }
 
 joinBtn.addEventListener('click', start);
