@@ -87,11 +87,12 @@ end
 
 local action = tostring(qs("action") or "")
 local room = clean(qs("room"), 10)
+local method = os.getenv("REQUEST_METHOD") or "GET"
 
-if action == "frame" then
+if method == "GET" and action == "frame" then
 	local f = io.open(frame_path(room), "rb")
 	if not f then
-		out("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nCache-Control: no-store")
+		out("Status: 404 Not Found\r\nContent-Type: text/plain\r\nCache-Control: no-store")
 		io.write("no frame")
 		return
 	end
@@ -100,13 +101,28 @@ if action == "frame" then
 	io.write("Content-Type: image/jpeg\r\nCache-Control: no-store\r\nContent-Length: " .. #data .. "\r\n\r\n")
 	io.write(data)
 	return
-elseif action == "inputs" then
+elseif method == "GET" and action == "inputs" then
 	out("Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store")
 	io.write(jsonc.stringify({ ok = true, inputs = read_inputs(room), ts = os.time() }))
 	return
 end
 
--- POST
+-- POST：优先支持原始 JPEG 二进制（?action=frame，Content-Type: image/jpeg）
+local ctype = os.getenv("CONTENT_TYPE") or ""
+local qaction = tostring(qs("action") or "")
+if qaction == "frame" and (ctype:find("image/jpeg") or ctype:find("application/octet")) then
+	local qroom = clean(qs("room"), 10)
+	local data = read_body(2000000)
+	if #data > 0 and #data < 900000 then
+		local f = io.open(frame_path(qroom) .. ".tmp", "wb")
+		if f then f:write(data); f:close(); os.rename(frame_path(qroom) .. ".tmp", frame_path(qroom)) end
+	end
+	out("Content-Type: application/json\r\nCache-Control: no-store")
+	io.write('{"ok":true,"size":' .. #data .. '}')
+	return
+end
+
+-- POST：JSON（兼容旧版 base64 帧 / 输入）
 local raw = read_body(4000000)
 local req = {}
 if raw ~= "" then
