@@ -639,7 +639,7 @@ function resetRace() {
 document.getElementById('restart').addEventListener('click', resetRace);
 
 /* ================= 物理 ================= */
-const MAX_SPEED = 88;
+const MAX_SPEED = 82;
 function updatePhysics(dt) {
 	if (!myCar) return;
 	if (raceState === 'countdown') {
@@ -659,18 +659,21 @@ function updatePhysics(dt) {
 	if (keys.ArrowLeft || keys.KeyA || touch.left) st -= 1;
 	if (keys.ArrowRight || keys.KeyD || touch.right) st += 1;
 
-	state.steer += (st - state.steer) * Math.min(1, dt * 9);
+	state.steer += (st - state.steer) * Math.min(1, dt * 14);
 
 	const speedAbs = Math.abs(state.speed);
-	if (thr) state.speed += 24 * dt * (1 - speedAbs / MAX_SPEED * 0.75);
-	if (brk) state.speed -= (state.speed > 0 ? 42 : 12) * dt;
-	if (!thr && !brk) state.speed *= (1 - 0.8 * dt);
-	state.speed = Math.max(-18, Math.min(MAX_SPEED, state.speed));
+	if (thr) state.speed += 32 * dt * (1 - Math.pow(speedAbs / MAX_SPEED, 2.2));
+	if (brk) state.speed -= (state.speed > 0 ? 62 : 16) * dt;
+	if (!thr && !brk) state.speed *= (1 - 1.1 * dt);
+	state.speed = Math.max(-20, Math.min(MAX_SPEED, state.speed));
 
-	// 转向
-	const grip = 1 - 0.45 * Math.min(1, speedAbs / MAX_SPEED);
-	const turn = state.steer * 2.1 * Math.min(1, speedAbs / 9) * grip;
-	state.heading += turn * dt * (state.speed < 0 ? -1 : 1);
+	// 转向（注意：相机在车后，右手方向对应世界 -X，所以这里取负）
+	const vNorm = Math.min(1, speedAbs / MAX_SPEED);
+	const grip = 1 - 0.55 * Math.pow(vNorm, 1.6);
+	const turn = state.steer * 3.0 * Math.min(1, speedAbs / 6) * grip;
+	state.heading -= turn * dt * (state.speed < 0 ? -1 : 1);
+	// 高速打方向轻微刮蹭减速
+	state.speed *= (1 - Math.abs(state.steer) * vNorm * 0.35 * dt);
 
 	// 移动
 	const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
@@ -680,6 +683,7 @@ function updatePhysics(dt) {
 	// 赛道判定
 	const nr = nearestIndex(state.pos.x, state.pos.z);
 	if (nr.d > HALF - 0.6) {
+		if (Math.abs(state.speed) > 24) state.speed *= (1 - 2.4 * dt);
 		const over = nr.d - (HALF - 0.6);
 		state.speed *= (1 - Math.min(0.9, over / 4) * 2.4 * dt);
 		if (nr.d > HALF + 3.2) {
@@ -688,7 +692,7 @@ function updatePhysics(dt) {
 			const dl = Math.hypot(dx, dz) || 1;
 			state.pos.x -= dx / dl * (nr.d - (HALF + 3.2));
 			state.pos.z -= dz / dl * (nr.d - (HALF + 3.2));
-			state.speed *= 0.55;
+			state.speed *= 0.35;
 		}
 	}
 
