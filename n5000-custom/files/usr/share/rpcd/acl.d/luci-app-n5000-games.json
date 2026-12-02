@@ -1,0 +1,7 @@
+{
+	"luci-app-n5000-games": {
+		"description": "DeepWrt game hall",
+		"read": { "ubus": [ "session" ] },
+		"write": {}
+	}
+}
