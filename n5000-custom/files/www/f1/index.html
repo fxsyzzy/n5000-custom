@@ -355,9 +355,11 @@ function project(wx, wy, camX, camY, ca, focal, horizon, camH) {
 	var dx = wx - camX, dy = wy - camY;
 	var f = dx * Math.cos(ca) + dy * Math.sin(ca);
 	var r = -dx * Math.sin(ca) + dy * Math.cos(ca);
-	if (f < 2) return null;
+	if (f < 7) return null;
 	var sx = W / 2 + (r / f) * focal;
 	var sy = horizon + (camH / f) * focal;
+	if (sx < -W * 1.5 || sx > W * 2.5) return null;
+	if (sy > H * 2.2) return null;
 	return { x: sx, y: sy, f: f, s: focal / f };
 }
 
@@ -404,9 +406,13 @@ function renderFP() {
 	var N = PATH.length;
 	var startIdx = car.lastIdx;
 	var samples = [];
-	for (var k = 0; k < 110; k++) {
+	var dist = 0, prevX = camX, prevY = camY;
+	for (var k = 0; k < 140; k++) {
 		var i = (startIdx + k) % N;
 		var wp = PATH[i], wn = NORM[i];
+		dist += Math.hypot(wp[0] - prevX, wp[1] - prevY);
+		prevX = wp[0]; prevY = wp[1];
+		if (dist > 2600) break;
 		var p1 = project(wp[0] + wn[0] * (TRACK_W / 2), wp[1] + wn[1] * (TRACK_W / 2), camX, camY, ca, focal, horizon, camH);
 		var p2 = project(wp[0] - wn[0] * (TRACK_W / 2), wp[1] - wn[1] * (TRACK_W / 2), camX, camY, ca, focal, horizon, camH);
 		if (!p1 || !p2) continue;
