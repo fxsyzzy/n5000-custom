@@ -914,3 +914,10 @@ N5000              order 0   分组（展开）
 - 组成：/www/games/shenbing/index.html（Ruffle 播放页）+ 主 SWF + mapPic/、monster/、music/（共 72 个文件，24.6MB）
 - 说明：游戏资源为用户本地文件，**仅本机局域网使用，未上传公开仓库**；重刷/换卡后需重新上传
 - Ruffle 复用 /games/flash/ruffle/，无需重复安装
+
+### 赛车联机专区（SuperTuxKart）
+
+- 入口：游戏厅 → 「赛车联机 · SuperTuxKart」；直达 http://192.168.88.1/games/racing/
+- SuperTuxKart：开源卡丁车（GPL），局域网 3~8 人对战；PC 安装后直连，路由器只做局域网转发
+- 页面含官方下载链接与 3 人局域网联机步骤
+- 可选 LibreCorsa（MIT，浏览器 P2P，最多 2 人）
