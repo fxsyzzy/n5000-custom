@@ -1,12 +1,13 @@
 #!/bin/sh /etc/rc.common
-# 蛊道 · 五域远征 1.0《五域行旅录》 procd 服务
+# 蛊道 · 五域传承 1.1.0 procd 服务（current 为 releases 下的软链接）
 START=90
 STOP=10
 USE_PROCD=1
 
-APP_DIR=/opt/adventure-lan/current
-NODE_BIN=/opt/adventure-lan/node/bin/node
-DATA_DIR=/opt/adventure-lan/data
+BASE=/opt/adventure-lan
+NODE_BIN="$BASE/node-v26.13.1-linux-arm64-musl/bin/node"
+APP_DIR="$BASE/current"
+DATA_DIR="$BASE/data"
 
 start_service() {
 	[ -x "$NODE_BIN" ] || return 0
