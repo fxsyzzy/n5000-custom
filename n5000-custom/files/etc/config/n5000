@@ -1,6 +1,5 @@
+
 config health 'health'
-	option alert_url ''
-	option bark_url ''
 	option alert_min '30'
 
 config backup 'backup'
@@ -11,3 +10,4 @@ config mode 'mode'
 
 config privacy 'privacy'
 	option enabled '0'
+
