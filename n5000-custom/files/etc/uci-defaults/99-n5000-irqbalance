@@ -1,0 +1,9 @@
+#!/bin/sh
+# 首次启动启用 irqbalance（如果镜像里安装了该包）
+[ -x /etc/init.d/irqbalance ] || exit 0
+if uci -q get irqbalance.irqbalance >/dev/null 2>&1; then
+	uci set irqbalance.irqbalance.enabled='1'
+	uci commit irqbalance
+fi
+/etc/init.d/irqbalance enable
+exit 0
