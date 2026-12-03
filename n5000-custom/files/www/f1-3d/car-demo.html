@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方程式 3D 赛车模型 · 查看器</title>
+<style>
+	* { box-sizing: border-box; }
+	html, body { margin: 0; height: 100%; overflow: hidden; background: #070b12; color: #e8f2ff; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+	#ui { position: fixed; left: 16px; top: 14px; z-index: 2; font-size: 13px; line-height: 1.7; }
+	#ui h1 { margin: 0 0 2px; font-size: 17px; letter-spacing: .5px; }
+	#ui .sub { opacity: .55; font-size: 11.5px; margin-bottom: 10px; }
+	.swatches { display: flex; gap: 6px; margin: 4px 0 8px; }
+	.swatches i { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(255,255,255,.25); }
+	.swatches i.sel { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+	#hint { position: fixed; right: 16px; bottom: 12px; font-size: 11.5px; opacity: .5; z-index: 2; }
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<div id="ui">
+	<h1>方程式 3D · 赛车模型</h1>
+	<div class="sub">程序化拼装 · 无外部模型/贴图</div>
+	<div>车身颜色</div>
+	<div class="swatches" id="bodyColors"></div>
+	<div>强调色</div>
+	<div class="swatches" id="accentColors"></div>
+</div>
+<div id="hint">拖动旋转 · 滚轮缩放</div>
+<script type="module">
+import * as THREE from 'three';
+import { createCar } from './car-model.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1220);
+scene.fog = new THREE.Fog(0x0a1220, 20, 42);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
+
+// 灯光
+scene.add(new THREE.HemisphereLight(0xbcd8ff, 0x1a2436, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.position.set(5, 9, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 40;
+sun.shadow.camera.left = -7;
+sun.shadow.camera.right = 7;
+sun.shadow.camera.top = 7;
+sun.shadow.camera.bottom = -7;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x7fb4ff, 0.7);
+fill.position.set(-6, 4, -5);
+scene.add(fill);
+
+// 地面 + 展台
+const ground = new THREE.Mesh(
+	new THREE.CircleGeometry(18, 64),
+	new THREE.MeshStandardMaterial({ color: 0x121b2a, roughness: 0.95, metalness: 0.05 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+ground.receiveShadow = true;
+scene.add(ground);
+const podium = new THREE.Mesh(
+	new THREE.CylinderGeometry(3.4, 3.6, 0.16, 64),
+	new THREE.MeshStandardMaterial({ color: 0x1b2739, roughness: 0.35, metalness: 0.6 })
+);
+podium.position.y = 0.06;
+podium.receiveShadow = true;
+podium.castShadow = true;
+scene.add(podium);
+const ring = new THREE.Mesh(
+	new THREE.TorusGeometry(3.5, 0.02, 8, 96),
+	new THREE.MeshBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: 0.55 })
+);
+ring.rotation.x = Math.PI / 2;
+ring.position.y = 0.15;
+scene.add(ring);
+const grid = new THREE.GridHelper(24, 24, 0x21324a, 0x182435);
+grid.position.y = 0.001;
+scene.add(grid);
+
+// 赛车
+let car = null;
+function buildCar(bodyColor, accentColor) {
+	if (car) { scene.remove(car); car.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+	car = createCar(THREE, bodyColor, accentColor);
+	car.position.y = 0.16;
+	car.rotation.y = 0.6;
+	scene.add(car);
+	return car;
+}
+const bodyPalette = [0xff3b30, 0x2f7fe0, 0xffcc00, 0x34c759, 0xff6fa8, 0x9b6bff, 0xe8edf3, 0x111318];
+const accentPalette = [0xffffff, 0x111111, 0xf6c945, 0x5ce1e6, 0xff3b30];
+let bodyColor = bodyPalette[0], accentColor = accentPalette[0];
+
+function buildSwatches(el, palette, onPick, current) {
+	el.innerHTML = '';
+	palette.forEach((c, i) => {
+		const s = document.createElement('i');
+		s.style.background = '#' + c.toString(16).padStart(6, '0');
+		if (c === current) s.className = 'sel';
+		s.addEventListener('click', () => { [...el.children].forEach(x => x.className = ''); s.className = 'sel'; onPick(c); });
+		el.appendChild(s);
+	});
+}
+function refresh() {
+	buildSwatches(document.getElementById('bodyColors'), bodyPalette, c => { bodyColor = c; buildCar(bodyColor, accentColor); }, bodyColor);
+	buildSwatches(document.getElementById('accentColors'), accentPalette, c => { accentColor = c; buildCar(bodyColor, accentColor); }, accentColor);
+}
+refresh();
+buildCar(bodyColor, accentColor);
+
+// 交互：拖动旋转 / 滚轮缩放
+let yaw = 0.6, pitch = 0.24, dist = 8.2, drag = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('pointerup', () => { drag = false; });
+addEventListener('pointermove', e => {
+	if (!drag) return;
+	yaw -= (e.clientX - lx) * 0.008;
+	pitch = Math.max(-0.05, Math.min(0.9, pitch + (e.clientY - ly) * 0.005));
+	lx = e.clientX; ly = e.clientY;
+});
+renderer.domElement.addEventListener('wheel', e => {
+	e.preventDefault();
+	dist = Math.max(4.2, Math.min(16, dist + Math.sign(e.deltaY) * 0.6));
+}, { passive: false });
+
+// 自动旋转 + 车轮/转向演示
+let auto = true, t = 0;
+let last = performance.now();
+function loop(now) {
+	const dt = Math.min(0.05, (now - last) / 1000);
+	last = now;
+	t += dt;
+	const spin = (now / 1000) * 6;
+	if (car) {
+		if (car.userData.wheels) {
+			car.userData.wheels.forEach((w, i) => {
+				w.rotation.x = spin;
+				if (i < 2) w.rotation.y = Math.sin(now / 1400) * 0.3;
+			});
+		}
+		if (car.userData.brakeLights) {
+			const on = (Math.sin(now / 900) > 0.3) ? 2.4 : 0.25;
+			car.userData.brakeLights.forEach(b => { b.material.emissiveIntensity = on; });
+		}
+	}
+	if (!drag) yaw += dt * 0.22;
+	const cy = Math.cos(pitch), sy = Math.sin(pitch);
+	camera.position.set(Math.sin(yaw) * dist * cy, 1.1 + sy * dist, Math.cos(yaw) * dist * cy);
+	camera.lookAt(0, 0.75, 0);
+	renderer.render(scene, camera);
+	requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+addEventListener('resize', () => {
+	camera.aspect = innerWidth / innerHeight;
+	camera.updateProjectionMatrix();
+	renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
