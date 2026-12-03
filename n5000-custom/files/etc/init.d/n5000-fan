@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# N5000 风扇温控修复：让 PWM 风扇走自动曲线（出厂固定在 31% 手动档）
+# 手动档 pwm1=80/255、pwm1_enable=1；自动档后随温度调节（约 69°C 时 31%，72°C 时 59%）
+START=99
+STOP=10
+
+start() {
+	for h in /sys/class/hwmon/hwmon*; do
+		[ -e "$h/name" ] || continue
+		[ "$(cat "$h/name" 2>/dev/null)" = "pwmfan" ] || continue
+		echo 2 > "$h/pwm1_enable" 2>/dev/null
+	done
+}
+
+stop() {
+	:
+}
