@@ -1,0 +1,66 @@
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	list ipaddr '127.0.0.1/8'
+
+config globals 'globals'
+	option dhcp_default_duid '00048b323181d76d5f63ab5ffcefb5574ed3'
+	option ula_prefix 'fd88:8634:37bf::/48'
+
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'
+
+config device
+	option name 'eth0'
+	option macaddr 'fc:83:c6:18:ce:b4'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.88.1'
+	option ip6assign '60'
+	option netmask '255.255.255.0'
+
+config device
+	option name 'eth1'
+	option macaddr 'fc:83:c6:18:ce:b5'
+
+config interface 'wan'
+	option device 'eth1'
+	option proto 'dhcp'
+	option label '有线 WAN（2.5G，内部 PHY）'
+	option metric '10'
+
+config interface 'wan6'
+	option device 'eth1'
+	option proto 'dhcpv6'
+	option label '有线 WAN IPv6'
+
+config interface 'wwan'
+	option proto 'dhcp'
+	option device 'usb0'
+	option metric '20'
+	option label '5G USB Modem'
+
+config interface 'docker'
+	option device 'docker0'
+	option proto 'none'
+	option auto '0'
+
+config device
+	option type 'bridge'
+	option name 'docker0'
+
+config interface 'guest'
+	option proto 'static'
+	option device 'br-guest'
+	option ipaddr '192.168.89.1'
+	option netmask '255.255.255.0'
+
+config device 'br_guest'
+	option name 'br-guest'
+	option type 'bridge'
+
