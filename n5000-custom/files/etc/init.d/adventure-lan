@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+# 蛊道 · 五域远征 1.0《五域行旅录》 procd 服务
+START=90
+STOP=10
+USE_PROCD=1
+
+APP_DIR=/opt/adventure-lan/current
+NODE_BIN=/opt/adventure-lan/node/bin/node
+DATA_DIR=/opt/adventure-lan/data
+
+start_service() {
+	[ -x "$NODE_BIN" ] || return 0
+	[ -f "$APP_DIR/server.js" ] || return 0
+	mkdir -p "$DATA_DIR"
+	procd_open_instance
+	procd_set_param command "$NODE_BIN" "$APP_DIR/server.js"
+	procd_set_param env NODE_ENV=production PORT=8080 HOST=0.0.0.0 DATA_DIR="$DATA_DIR"
+	procd_set_param workdir "$APP_DIR"
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
