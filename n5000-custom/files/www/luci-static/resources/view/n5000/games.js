@@ -41,8 +41,8 @@ return view.extend({
 			E('p', {}, ['游戏运行在 N5000 本机上，同一个 WiFi 下的电脑打开即可游玩。']),
 			E('div', { 'class': 'np-games-grid' }, [guCard, card]),
 			E('div', { 'class': 'np-games-note' }, [
-				'3D 游戏需要支持 WebGL 的浏览器（Chrome / Edge / Firefox）；',
-				E('br'), '联机时大家房间号填一样（默认 F1）。'
+				'联机专用 WiFi：', E('b', {}, ['DeepWrt-Play']), ' / 密码 ', E('b', {}, ['12345678']), '（隔离主网，可访问本机游戏服务）；主 WiFi：DeepWrt / 87654321。',
+				E('br'), '3D 游戏需要支持 WebGL 的浏览器（Chrome / Edge / Firefox）；联机时大家房间号填一样（默认 F1）。'
 			])
 		]);
 	},
