@@ -1,0 +1,4 @@
+#!/bin/sh
+# 首次启动启用 N5000 风扇自动温控
+[ -x /etc/init.d/n5000-fan ] && /etc/init.d/n5000-fan enable
+exit 0
