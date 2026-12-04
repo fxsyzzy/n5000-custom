@@ -1,0 +1,9 @@
+#!/bin/sh
+# 配置快照：每天打包 /etc/config，保留最近 7 份
+# 断电/误操作后可用于人工恢复（解包到 /tmp 后按需复制回 /etc/config）
+D=/root/config-snapshots
+mkdir -p "$D"
+tar -czf "$D/config-$(date +%F).tar.gz" /etc/config 2>/dev/null
+ls -1t "$D"/*.tar.gz 2>/dev/null | tail -n +8 | while read -r old; do
+	rm -f "$old"
+done
