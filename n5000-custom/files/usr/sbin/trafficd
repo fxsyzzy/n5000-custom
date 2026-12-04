@@ -5,6 +5,7 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
 DATA_DIR=/etc/traffic
+ARCHIVE=/root/traffic-archive
 RUN_DIR=/tmp/trafficd
 WANIF="${WANIF:-eth1}"
 INTERVAL=${INTERVAL:-60}
@@ -33,6 +34,12 @@ valid_json() { jq -e . "$1" >/dev/null 2>&1; }
 
 ensure_month() {
 	mf=$(month_file)
+	# 文件损坏/丢失时优先从 .bak 恢复
+	if [ ! -f "$mf" ] || ! valid_json "$mf"; then
+		if [ -f "$mf.bak" ] && valid_json "$mf.bak"; then
+			cp -f "$mf.bak" "$mf" 2>/dev/null
+		fi
+	fi
 	if [ ! -f "$mf" ] || ! valid_json "$mf"; then
 		printf '{"month":"%s","rx":0,"tx":0,"days":{}}' "$(date +%Y-%m)" > "$mf.tmp"
 		mv -f "$mf.tmp" "$mf"
@@ -40,14 +47,34 @@ ensure_month() {
 }
 
 flush_month() {
-	mf=$(month_file)
 	[ -f "$RUN_DIR/month.json" ] || return 0
 	valid_json "$RUN_DIR/month.json" || return 0
+	mm=$(jq -r '.month // empty' "$RUN_DIR/month.json" 2>/dev/null)
+	[ -n "$mm" ] || mm=$(date +%Y-%m)
+	mf="$DATA_DIR/$mm.json"
 	cp -f "$RUN_DIR/month.json" "$mf.tmp" 2>/dev/null || return 0
 	valid_json "$mf.tmp" || { rm -f "$mf.tmp"; return 0; }
+	# 覆盖前保留上一份有效备份
+	[ -f "$mf" ] && cp -f "$mf" "$mf.bak" 2>/dev/null
 	mv -f "$mf.tmp" "$mf"
-	# 只保留最近 12 个月
-	ls -1 "$DATA_DIR"/*.json 2>/dev/null | sort | head -n -12 | while read -r old; do rm -f "$old"; done
+	sync
+	# 每日快照到独立目录（防止 /etc 下文件被清空/损坏）
+	mkdir -p "$ARCHIVE"
+	today=$(date +%F)
+	[ -f "$ARCHIVE/$today.json" ] || cp -f "$mf" "$ARCHIVE/$today.json" 2>/dev/null
+	acount=$(ls -1 "$ARCHIVE"/*.json 2>/dev/null | wc -l)
+	if [ "$acount" -gt 730 ]; then
+		ls -1 "$ARCHIVE"/*.json 2>/dev/null | sort | head -n $((acount - 730)) | while read -r olda; do rm -f "$olda"; done
+	fi
+	# 只保留最近 24 个月的月度文件（绝不删除当月）
+	cur="$DATA_DIR/$(date +%Y-%m).json"
+	count=$(ls -1 "$DATA_DIR"/*.json 2>/dev/null | wc -l)
+	if [ "$count" -gt 24 ]; then
+		ls -1 "$DATA_DIR"/*.json 2>/dev/null | sort | head -n $((count - 24)) | while read -r old; do
+			[ "$old" = "$cur" ] && continue
+			rm -f "$old"
+		done
+	fi
 }
 
 # 初始化/加载当月运行态
