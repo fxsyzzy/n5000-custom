@@ -11,3 +11,5 @@
 */10 * * * * wget -q -O /dev/null "http://127.0.0.1/cgi-bin/rstatus" 2>/dev/null # prewarm rstatus
 */10 * * * * wget -q -O /dev/null "http://127.0.0.1/cgi-bin/traffic?action=summary" 2>/dev/null # prewarm traffic
 */10 * * * * wget -q -O /dev/null "http://127.0.0.1/cgi-bin/appfilter?action=state" 2>/dev/null # prewarm appfilter
+*/1 * * * * sync # 断电保护：每分钟落盘
+30 4 * * * /usr/sbin/n5000-config-snapshot >/dev/null 2>&1 # 每日配置快照
