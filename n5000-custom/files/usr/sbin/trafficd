@@ -9,7 +9,7 @@ ARCHIVE=/root/traffic-archive
 RUN_DIR=/tmp/trafficd
 WANIF="${WANIF:-eth1}"
 INTERVAL=${INTERVAL:-60}
-FLUSH_EVERY=${FLUSH_EVERY:-2}
+FLUSH_EVERY=${FLUSH_EVERY:-1}
 
 mkdir -p "$DATA_DIR" "$RUN_DIR"
 
