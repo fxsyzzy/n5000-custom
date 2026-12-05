@@ -384,3 +384,19 @@ html[data-argon-mode="dark"] {
 	:root { --lg-blur: 16px; --lg-radius: 20px; }
 	html[data-argon-mode="dark"] { --lg-blur: 20px; }
 }
+
+
+/* ---------------- 主页背景图（N5000 主题） ---------------- */
+body {
+	background:
+		linear-gradient(180deg, rgba(244,249,255,.42), rgba(236,244,255,.60)),
+		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
+	background-attachment: fixed !important;
+}
+
+html[data-argon-mode="dark"] body {
+	background:
+		linear-gradient(180deg, rgba(4,8,16,.40), rgba(4,8,16,.66)),
+		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
+	background-attachment: fixed !important;
+}
