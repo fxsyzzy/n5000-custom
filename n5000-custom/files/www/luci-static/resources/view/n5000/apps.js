@@ -23,7 +23,8 @@ return view.extend({
 			{ href: 'http://' + location.hostname + ':5244/', ico: '☁️', name: 'AList', desc: '网盘聚合（:5244）' },
 			{ href: 'http://' + location.hostname + ':8200/', ico: '🎬', name: 'MiniDLNA', desc: 'DLNA 媒体浏览（:8200）' },
 			{ href: 'http://' + location.hostname + ':8080/', ico: '🐛', name: '蛊道 · 五域传承', desc: '1~3 人局域网合作游戏（:8080）' },
-			{ href: '/f1-3d/', ico: '🏎️', name: '方程式 3D', desc: '3D 赛车 · 局域网联机' }
+			{ href: '/f1-3d/', ico: '🏎️', name: '方程式 3D', desc: '3D 赛车 · 局域网联机' },
+			{ href: '/vault.html', ico: '🔐', name: '密码本', desc: '本地 AES-256 加密（主密码解锁）' }
 		];
 
 		return E('div', {}, [
