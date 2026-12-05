@@ -1,0 +1,9 @@
+#!/bin/sh
+# 重新应用 WiFi 拉黑名单（开机/定时）
+BLOCKED=/etc/n5000-blocked-macs
+[ -f "$BLOCKED" ] || exit 0
+for mac in $(cat "$BLOCKED" 2>/dev/null); do
+	for ifc in $(ubus list 2>/dev/null | sed -n 's/^hostapd\.\(phy.*\)$/\1/p'); do
+		ubus call "hostapd.$ifc" del_client "{\"addr\":\"$mac\",\"deauth\":false,\"ban_time\":604800000,\"ban_status\":1}" >/dev/null 2>&1
+	done
+done
