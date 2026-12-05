@@ -1,0 +1,82 @@
+#!/bin/sh
+# 连接设备列表：WiFi 关联表 + DHCP 租约 + 邻居表（有线/访客）
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+TMP=/tmp/n5000-clients.$$
+: > "$TMP"
+LEASES=/tmp/dhcp.leases
+
+send_json() {
+	printf 'Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n'
+}
+
+lease_field() {
+	# $1=mac $2=ip|host
+	[ -f "$LEASES" ] || return 0
+	awk -v m="$1" -v f="$2" '
+		tolower($2)==m { if (f=="ip") print $3; else if ($4!="*") print $4; exit }
+	' "$LEASES" 2>/dev/null
+}
+
+neigh_ip() {
+	ip neigh show 2>/dev/null | awk -v m="$1" 'tolower($5)==m && $1 ~ /^192\.168\./ {print $1; exit}'
+}
+
+add_row() {
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}" >> "$TMP"
+}
+
+# 1) WiFi 关联客户端
+iwinfo 2>/dev/null | awk '/ESSID:/{print $1}' | while read -r ifc; do
+	[ -n "$ifc" ] || continue
+	info=$(iwinfo "$ifc" info 2>/dev/null)
+	ssid=$(printf '%s' "$info" | sed -n 's/.*ESSID: "\(.*\)"/\1/p')
+	ch=$(printf '%s' "$info" | sed -n 's/.*Channel: \([0-9]*\).*/\1/p')
+	band=5G
+	case "$ch" in ''|*[!0-9]*) ;; *) [ "$ch" -le 14 ] && band=2.4G ;; esac
+	iwinfo "$ifc" assoclist 2>/dev/null | awk '
+		/^[0-9A-Fa-f][0-9A-Fa-f]:/ {
+			if (mac != "") print mac "\t" sig "\t" rx "\t" tx
+			mac=tolower($1); sig=$2; rx=""; tx=""; next
+		}
+		/RX:/ { rx=$2 }
+		/TX:/ { tx=$2 }
+		END { if (mac != "") print mac "\t" sig "\t" rx "\t" tx }
+	' | while IFS='	' read -r mac sig rx tx; do
+		[ -n "$mac" ] || continue
+		ip=$(lease_field "$mac" ip)
+		[ -z "$ip" ] && ip=$(neigh_ip "$mac")
+		host=$(lease_field "$mac" host)
+		[ -z "$host" ] && host="未知设备"
+		[ -z "$ip" ] && ip="-"
+		[ -z "$rx" ] && rx="-"
+		[ -z "$tx" ] && tx="-"
+		add_row "$mac" "$ip" "$host" "$ifc" "$ssid" "$band" "${sig:-0} dBm" "$rx" "$tx" "wifi"
+	done
+done
+
+# 2) 有线 / 访客（邻居表里活跃的 IPv4）
+for dev in br-lan br-guest; do
+	case "$dev" in br-guest) typ=guest ;; *) typ=lan ;; esac
+	ip neigh show dev "$dev" 2>/dev/null | awk -v d="$dev" '
+		{
+			ip=$1; state=$NF; mac="";
+			for (i=1; i<=NF; i++) if ($i=="lladdr") mac=tolower($(i+1));
+			if (ip ~ /^192\.168\./ && mac!="" && (state=="REACHABLE" || state=="DELAY" || state=="STALE")) print ip "\t" mac
+		}
+	' | while IFS='	' read -r ip mac; do
+		[ -n "$mac" ] || continue
+		grep -q "^$mac	" "$TMP" 2>/dev/null && continue
+		host=$(lease_field "$mac" host)
+		[ -z "$host" ] && host="未知设备"
+		add_row "$mac" "$ip" "$host" "$dev" "-" "-" "-" "-" "-" "$typ"
+	done
+done
+
+# 按 MAC 去重（保留先出现的 WiFi 行）
+awk -F'	' '!seen[$1]++' "$TMP" > "$TMP.u" && mv -f "$TMP.u" "$TMP"
+
+send_json
+jq -Rn '[inputs | split("\t") | {mac:.[0], ip:.[1], host:.[2], iface:.[3], ssid:.[4], band:.[5], signal:.[6], rx:.[7], tx:.[8], type:.[9]}] | {code:0, count:length, clients:.}' < "$TMP"
+rm -f "$TMP"
