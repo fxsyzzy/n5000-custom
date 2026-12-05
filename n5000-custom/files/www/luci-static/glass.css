@@ -400,3 +400,27 @@ html[data-argon-mode="dark"] body {
 		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
 	background-attachment: fixed !important;
 }
+
+
+/* ---------------- LuCI 登录页（/cgi-bin/luci/）背景 ---------------- */
+.login-page {
+	background:
+		linear-gradient(180deg, rgba(244,249,255,.35), rgba(236,244,255,.55)),
+		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
+	background-attachment: fixed !important;
+}
+
+html[data-argon-mode="dark"] .login-page {
+	background:
+		linear-gradient(180deg, rgba(4,8,16,.38), rgba(4,8,16,.62)),
+		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
+	background-attachment: fixed !important;
+}
+
+/* 隐藏 Argon 自带的背景层/视频，避免盖住图片 */
+.login-page .argon-background-layer,
+.login-page .argon-background-media,
+.login-page .argon-background-controls,
+.login-page video {
+	display: none !important;
+}
