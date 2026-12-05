@@ -85,6 +85,7 @@
         <button class="prim" id="btnUnlock" style="width:100%">解锁</button>
       </div>
       <div class="sub" style="margin-top:12px" id="lockerr"></div>
+      <div class="sub" style="margin-top:6px;opacity:.55">提示：全角数字/空格会自动纠正；主密码为 6 位数字</div>
     </div>
   </div>
 
@@ -140,6 +141,7 @@
   var editing=null;
   var autoLockTimer=null;
   var AUTO_LOCK_MS=10*60*1000;
+  function norm(v){return String(v||'').replace(/[\uFF10-\uFF19]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0)}).replace(/[\s\u3000]/g,'')}
 
   var $=function(id){return document.getElementById(id)};
   function toast(m){var e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},1800)}
@@ -267,7 +269,7 @@
 
   /* ---- events ---- */
   $('btnInit').onclick=function(){
-    var a=$('m1').value, b=$('m2').value;
+    var a=norm($('m1').value), b=norm($('m2').value);
     if(!a||a.length<6){ $('lockerr').textContent='主密码至少 6 位'; return; }
     if(a!==b){ $('lockerr').textContent='两次输入不一致'; return; }
     api('init',{master:a}).then(function(j){
@@ -277,7 +279,7 @@
     });
   };
   $('btnUnlock').onclick=function(){
-    var m=$('mpass').value; if(!m) return;
+    var m=norm($('mpass').value); if(!m) return;
     api('unlock',{master:m}).then(function(j){
       if(j.code!==0){ $('lockerr').textContent=j.error||'解锁失败'; return; }
       token=j.token; sessionStorage.setItem('vault-token',token); entries=j.entries||[];
@@ -300,7 +302,7 @@
   $('btnTogglePass').onclick=function(){ $('f_pass').type = $('f_pass').type==='password'?'text':'password'; };
   $('search').oninput=function(){ render(); };
   $('btnChangeMaster').onclick=function(){
-    var nm=prompt('输入新的主密码（至少6位）'); if(!nm) return;
+    var nm=norm(prompt('输入新的主密码（至少6位）')); if(!nm) return;
     if(nm.length<6){ toast('至少 6 位'); return; }
     api('changemaster',{token:token,new:nm}).then(function(j){
       if(j.code===0) toast('主密码已修改'); else toast(j.error||'修改失败');
