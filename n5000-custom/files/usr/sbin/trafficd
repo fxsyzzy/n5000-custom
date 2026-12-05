@@ -120,8 +120,8 @@ while true; do
 			($m[0]) as $doc |
 			($prev.sites | map({(.domain): .bytes}) | add // {}) as $pm |
 			($prev.cats  | map({(.cat):    .bytes}) | add // {}) as $pc |
-			([ $cur.sites[] as $s | select($s.bytes > ($pm[$s.domain] // $s.bytes)) | {key: $s.domain, value: ($s.bytes - ($pm[$s.domain] // $s.bytes))} ] | from_entries) as $ds |
-			([ $cur.cats[]  as $c | select($c.bytes > ($pc[$c.cat]    // $c.bytes)) | {key: $c.cat,    value: ($c.bytes - ($pc[$c.cat]    // $c.bytes))} ] | from_entries) as $dc |
+			([ $cur.sites[] as $s | select(($pm[$s.domain] // 0) > 0) | select($s.bytes > $pm[$s.domain]) | select(($s.bytes - $pm[$s.domain]) <= ($drx + $dtx + 65536)) | {key: $s.domain, value: ($s.bytes - $pm[$s.domain])} ] | from_entries) as $ds |
+			([ $cur.cats[]  as $c | select(($pc[$c.cat] // 0) > 0) | select($c.bytes > $pc[$c.cat]) | select(($c.bytes - $pc[$c.cat]) <= ($drx + $dtx + 65536)) | {key: $c.cat, value: ($c.bytes - $pc[$c.cat])} ] | from_entries) as $dc |
 			$doc
 			| .month = ($day[0:7])
 			| .rx += $drx | .tx += $dtx
@@ -129,6 +129,12 @@ while true; do
 			| .days[$day].rx += $drx | .days[$day].tx += $dtx
 			| .days[$day].cats = ((.days[$day].cats // {}) | reduce ($dc | to_entries[]) as $e (.; .[$e.key] = ((.[$e.key] // 0) + $e.value)))
 			| .days[$day].sites = ((.days[$day].sites // {}) | reduce ($ds | to_entries[]) as $e (.; .[$e.key] = ((.[$e.key] // 0) + $e.value)))
+			| .days[$day] as $dd
+			| ($dd.rx + $dd.tx) as $tot
+			| ([$dd.cats[]?] | add // 0) as $cs
+			| ([$dd.sites[]?] | add // 0) as $ss
+			| (if ($tot > 0 and $cs > ($tot * 1.2)) then .days[$day].cats = ($dd.cats | with_entries(.value = ((.value * $tot / $cs) | floor))) else . end)
+			| (if ($tot > 0 and $ss > ($tot * 1.2)) then .days[$day].sites = ($dd.sites | with_entries(.value = ((.value * $tot / $ss) | floor))) else . end)
 			' > "$tmp" 2>/dev/null && valid_json "$tmp" && mv -f "$tmp" "$RUN_DIR/month.json" || rm -f "$tmp"
 	fi
 
