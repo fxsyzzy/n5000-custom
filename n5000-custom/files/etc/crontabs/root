@@ -14,3 +14,4 @@
 */1 * * * * sync # 断电保护：每分钟落盘
 30 4 * * * /usr/sbin/n5000-config-snapshot >/dev/null 2>&1 # 每日配置快照
 */10 * * * * /usr/sbin/n5000-blockapply >/dev/null 2>&1 # 重新应用 WiFi 拉黑
+*/5 * * * * /usr/sbin/n5000-dnscheck >/dev/null 2>&1 # DNS 自愈
