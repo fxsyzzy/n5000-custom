@@ -32,8 +32,7 @@
 	} catch (e) {}
 	var pages = [
 		'/cgi-bin/luci/admin/n5000/panel',
-		'/cgi-bin/luci/admin/status/overview',
-		'/cgi-bin/luci/admin/n5000-games/overview'
+		'/cgi-bin/luci/admin/status/overview'
 	];
 	function warm() {
 		for (var i = 0; i < pages.length; i++) {
