@@ -1,6 +1,14 @@
 #!/bin/sh
 # DNS 自愈：本机解析失败时先重启 dnsmasq，仍失败则重启 passwall
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+# 流量统计守护自愈（避免意外被停用导致当天无记录）
+if ! pidof trafficd >/dev/null 2>&1; then
+	/etc/init.d/trafficd enable >/dev/null 2>&1
+	/etc/init.d/trafficd start >/dev/null 2>&1
+	logger -t n5000-dns "trafficd 未运行，已自动启动"
+fi
+
 ok=0
 for i in 1 2; do
 	if nslookup www.baidu.com 127.0.0.1 >/dev/null 2>&1; then ok=1; break; fi
