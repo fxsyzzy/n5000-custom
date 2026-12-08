@@ -30,7 +30,7 @@ var NPCSS = [
 	'.np-chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}',
 	'.np-chip{font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid rgba(131,217,220,.24);',
 	'background:rgba(13,44,84,.35)}',
-	'.np-main{display:grid;grid-template-columns:1fr 330px;gap:12px;align-items:start}',
+	'.np-main{display:grid;grid-template-columns:1fr 330px;gap:12px;align-items:stretch}',
 	'.np-panel{border:1px solid rgba(131,217,220,.24);border-radius:16px;',
 	'background:linear-gradient(180deg,rgba(200,244,249,.06),rgba(13,44,84,.28));',
 	'backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}',
@@ -59,7 +59,7 @@ var NPCSS = [
 	'.np-left-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;align-content:start}',
 	'.np-left-grid .np-card{min-width:0}',
 	'@media(max-width:740px){.np-left-grid{grid-template-columns:1fr}}',
-	'.np-main-left{display:flex;flex-direction:column;gap:12px;min-width:0}',
+	'.np-main-left{display:flex;flex-direction:column;gap:12px;min-width:0;height:100%}',
 	'.np-card{padding:11px 14px}',
 	'.np-card .t{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.8}',
 	'.np-card .t b{font-size:20px;font-weight:700;opacity:1}',
@@ -68,7 +68,7 @@ var NPCSS = [
 	'.np-bar>i{display:block;height:100%;border-radius:3px;background:var(--primary,#48A9C5);width:0;transition:width .4s}',
 	'.np-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
 	'.np-apps{display:flex;gap:8px;margin-top:8px;overflow:hidden}',
-	'.np-apps-wide{width:100%}',
+	'.np-apps-wide{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}',
 	'.np-apps-wide .np-apps{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;overflow:visible;margin-top:10px}',
 	'.np-apps-wide .np-tile{width:38px;height:38px;border-radius:11px;font-size:15px;margin-bottom:6px}',
 	'.np-apps-wide .np-app .n{font-size:12px}',
@@ -352,8 +352,7 @@ return view.extend({
 					E('span', { 'class': 'np-chip' }, [E('span', { 'class': 'dot', 'id': 'np-wandot' }), E('span', { 'class': 'k' }, ['WAN']), E('b', { 'id': 'np-chip-wan' }, ['--'])])
 				])
 			]),
-			E('div', { 'class': 'np-main' }, [E('div', { 'class': 'np-main-left' }, [hero, leftExtra]), side]),
-			appsWide,
+			E('div', { 'class': 'np-main' }, [E('div', { 'class': 'np-main-left' }, [hero, leftExtra, appsWide]), side]),
 			E('div', { 'class': 'np-panel np-bottom' }, [stats, actions]),
 			E('div', { 'class': 'np-panel np-bottom' }, [
 				E('div', { 'class': 't', 'style': 'font-size:13px;margin-bottom:6px' }, [E('span', {}, ['更多信息'])]),
