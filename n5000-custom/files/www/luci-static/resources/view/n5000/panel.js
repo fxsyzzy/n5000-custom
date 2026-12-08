@@ -68,6 +68,12 @@ var NPCSS = [
 	'.np-bar>i{display:block;height:100%;border-radius:3px;background:var(--primary,#48A9C5);width:0;transition:width .4s}',
 	'.np-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
 	'.np-apps{display:flex;gap:8px;margin-top:8px;overflow:hidden}',
+	'.np-apps-wide{width:100%}',
+	'.np-apps-wide .np-apps{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;overflow:visible;margin-top:10px}',
+	'.np-apps-wide .np-tile{width:38px;height:38px;border-radius:11px;font-size:15px;margin-bottom:6px}',
+	'.np-apps-wide .np-app .n{font-size:12px}',
+	'.np-apps-wide .np-app .v{font-size:11px;margin-top:2px}',
+	'@media(max-width:740px){.np-apps-wide .np-apps{grid-template-columns:repeat(3,1fr)}}',
 	'.np-app{flex:1;min-width:0;text-align:center}',
 	'.np-tile{width:34px;height:34px;border-radius:10px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;',
 	'font-size:14px;font-weight:700;color:#04121a}',
@@ -221,11 +227,13 @@ return view.extend({
 			E('div', { 'class': 'np-panel np-card' }, [
 				E('div', { 'class': 't' }, [E('span', {}, ['服务状态'])]),
 				E('div', { 'class': 's', 'id': 'np-svc' }, [' '])
-			]),
-			E('div', { 'class': 'np-panel np-card' }, [
-				E('div', { 'class': 't' }, [E('span', {}, ['活跃应用 TOP5']), E('span', { 'class': 'np-badge', 'id': 'np-apps-total' }, ['--'])]),
-				E('div', { 'class': 'np-apps', 'id': 'np-apps' }, [])
 			])
+		]);
+
+		/* 活跃应用：整宽卡片，与页面同宽 */
+		var appsWide = E('div', { 'class': 'np-panel np-card np-apps-wide' }, [
+			E('div', { 'class': 't' }, [E('span', {}, ['活跃应用 TOP5']), E('span', { 'class': 'np-badge', 'id': 'np-apps-total' }, ['--'])]),
+			E('div', { 'class': 'np-apps', 'id': 'np-apps' }, [])
 		]);
 
 		/* 右侧：资源卡 + 流量日历 */
@@ -345,6 +353,7 @@ return view.extend({
 				])
 			]),
 			E('div', { 'class': 'np-main' }, [E('div', { 'class': 'np-main-left' }, [hero, leftExtra]), side]),
+			appsWide,
 			E('div', { 'class': 'np-panel np-bottom' }, [stats, actions]),
 			E('div', { 'class': 'np-panel np-bottom' }, [
 				E('div', { 'class': 't', 'style': 'font-size:13px;margin-bottom:6px' }, [E('span', {}, ['更多信息'])]),
