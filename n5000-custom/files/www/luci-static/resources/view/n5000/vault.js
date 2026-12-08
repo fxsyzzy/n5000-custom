@@ -5,7 +5,7 @@
 return view.extend({
 	render: function() {
 		var light = document.documentElement.getAttribute('data-argon-mode') === 'light';
-		var url = '/vault.html?theme=' + (light ? 'light' : 'dark') + '&v=20261205';
+		var url = '/vault.html?theme=' + (light ? 'light' : 'dark') + '&v=20261208';
 
 		var css = document.createElement('style');
 		css.textContent = [
