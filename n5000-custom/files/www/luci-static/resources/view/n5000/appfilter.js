@@ -111,16 +111,16 @@ return view.extend({
 				])
 			]),
 			E('div', { 'class': 'af-cols' }, [
-				E('div', { 'class': 'cbi-section' }, [
+				E('div', { 'class': 'cbi-section af-sec' }, [
 					E('h3', {}, ['分类流量']),
 					E('div', { 'id': 'af-catlist' }, [' '])
 				]),
-				E('div', { 'class': 'cbi-section' }, [
+				E('div', { 'class': 'cbi-section af-sec' }, [
 					E('h3', {}, ['设备流量']),
 					E('div', { 'id': 'af-devlist' }, [' '])
 				])
 			]),
-			E('div', { 'class': 'cbi-section' }, [
+			E('div', { 'class': 'cbi-section af-sec' }, [
 				E('h3', {}, ['网站流量明细（Top 100）']),
 				E('div', { 'id': 'af-sitetable' }, [' '])
 			])
