@@ -1,5 +1,5 @@
 {
-	"admin/n5000/terminals": {
+	"admin/n5000/clients": {
 		"title": "终端设备",
 		"order": 11,
 		"action": {
