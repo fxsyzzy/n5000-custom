@@ -171,15 +171,15 @@ build_stats() {
 		BEGIN { while ((getline l < leases) > 0) { split(l,a," "); mac[a[3]]=a[2]; nm[a[3]]=a[4] } }
 		{
 			ip=$1
-			macaddr = (ip in mac) ? mac[ip] : "unknown"
-			name = (ip in nm && nm[ip] != "*") ? nm[ip] : macaddr
-			print macaddr "\t" name "\t" $2 "\t" $3 "\t" $4
+			macaddr = (ip in mac) ? mac[ip] : ""
+			name = (ip in nm && nm[ip] != "*" && nm[ip] != "") ? nm[ip] : (macaddr != "" ? macaddr : ip)
+			print ip "\t" macaddr "\t" name "\t" $2 "\t" $3 "\t" $4
 		}' "$STATE/flows3.tsv" > "$STATE/flows4.tsv"
 
 	jq -Rn '
-		[inputs | split("\t") | {mac:.[0], name:.[1], cat:.[2], domain:.[3], bytes:(.[4]|tonumber)}]
-		| group_by(.mac) | map({
-			mac: .[0].mac, name: .[0].name,
+		[inputs | split("\t") | {ip:.[0], mac:.[1], name:.[2], cat:.[3], domain:.[4], bytes:(.[5]|tonumber)}]
+		| group_by(.ip) | map({
+			ip: .[0].ip, mac: .[0].mac, name: .[0].name,
 			total: (map(.bytes)|add),
 			cats: (group_by(.cat) | map({cat:.[0].cat, bytes:(map(.bytes)|add)}) | sort_by(-.bytes)),
 			sites: (group_by(.domain) | map({domain:.[0].domain, bytes:(map(.bytes)|add)}) | sort_by(-.bytes) | .[:60])
