@@ -1,4 +1,0 @@
-#!/bin/sh
-# 首次启动：如果蛊道 1.0 已就位则启用服务
-[ -f /opt/adventure-lan/current/server.js ] && [ -x /etc/init.d/adventure-lan ] && /etc/init.d/adventure-lan enable
-exit 0
