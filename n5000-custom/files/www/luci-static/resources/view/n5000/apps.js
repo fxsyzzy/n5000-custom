@@ -42,7 +42,7 @@ return view.extend({
 				]);
 			})),
 			E('div', { 'class': 'np-apps-note' }, [
-				'游戏厅、收藏夹、Docker 已在侧边栏有入口，这里不重复列出。'
+				'收藏夹、Docker 已在侧边栏有入口，这里不重复列出。'
 			])
 		]);
 	},
