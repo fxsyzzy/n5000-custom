@@ -285,7 +285,7 @@ return view.extend({
 				])
 			]),
 			E('div', { 'class': 'db-sec' }, [E('h3', {}, ['设备流量']), E('span', { 'class': 'sub' }, ['按设备累计'])]),
-			E('div', { 'class': 'cbi-section' }, [E('div', { 'id': 'db-devs' }, [' '])]),
+			E('div', { 'class': 'cbi-section db-devsec' }, [E('div', { 'id': 'db-devs' }, [' '])]),
 
 		]);
 
