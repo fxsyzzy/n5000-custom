@@ -452,3 +452,59 @@ pre, code, .cbi-input-textarea { font-family: ui-monospace, SFMono-Regular, Menl
 .db-row .nm .n, .db-row .nm .h { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 pre, .cbi-input-textarea { overflow: auto; }
 img, svg, canvas { max-width: 100%; }
+
+
+/* ---------- 标题行：h3 不再占满整行把右侧说明挤出框外 ---------- */
+.db-sec { align-items: center !important; }
+.db-sec h3,
+.db-traffic-head h3,
+.db-cal-head h3 {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	width: auto !important;
+	display: inline-block !important;
+	border-radius: 0 !important;
+}
+.db-sec .sub,
+.db-traffic-head .sub {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+
+/* ---------- 自定义页面：卡片内容内边距（避免文字贴边/出框） ---------- */
+.db-cols .cbi-section,
+.db-traffic,
+.af-sec {
+	padding: 14px 18px 16px !important;
+}
+.db-cols .cbi-section > h3,
+.db-traffic > h3,
+.db-traffic .cbi-section > h3,
+.af-sec > h3 {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	padding: 0 0 8px !important;
+	width: auto !important;
+	display: block !important;
+	border-radius: 0 !important;
+	font-size: 14px !important;
+	opacity: .85;
+}
+.db-cols .cbi-section > div[id],
+.af-sec > div[id] {
+	padding: 0 !important;
+}
+.db-cols .db-row:last-child,
+.af-sec .af-row:last-child,
+.af-sec .af-dev:last-child {
+	margin-bottom: 0 !important;
+}
+
+
+/* 表格首列左对齐 */
+.af-sec .table td:first-child,
+.af-sec .table th:first-child { text-align: left !important; }
