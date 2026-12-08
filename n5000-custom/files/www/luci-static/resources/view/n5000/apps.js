@@ -17,13 +17,7 @@ return view.extend({
 		].join('\n');
 		document.head.appendChild(css);
 
-		var apps = [
-			{ href: '/ariang/', ico: '⬇️', name: 'AriaNg', desc: 'aria2 下载管理（RPC :6800）' },
-			{ href: 'http://' + location.hostname + ':8088/', ico: '📁', name: 'FileBrowser', desc: '文件管理器（:8088）' },
-			{ href: 'http://' + location.hostname + ':5244/', ico: '☁️', name: 'AList', desc: '网盘聚合（:5244）' },
-			{ href: 'http://' + location.hostname + ':8200/', ico: '🎬', name: 'MiniDLNA', desc: 'DLNA 媒体浏览（:8200）' },
-			{ href: '/vault.html?v=20261208', ico: '🔐', name: '密码本', desc: '本地 AES-256 加密（主密码解锁）' }
-		];
+		var apps = [];
 
 		return E('div', {}, [
 			E('h2', {}, ['更多应用']),
