@@ -508,3 +508,9 @@ img, svg, canvas { max-width: 100%; }
 /* 表格首列左对齐 */
 .af-sec .table td:first-child,
 .af-sec .table th:first-child { text-align: left !important; }
+
+
+/* 设备流量卡片内边距 */
+.db-devsec { padding: 14px 18px 16px !important; }
+.db-devsec .db-row:last-child { margin-bottom: 0 !important; }
+.db-devsec .db-row { max-width: none !important; }
