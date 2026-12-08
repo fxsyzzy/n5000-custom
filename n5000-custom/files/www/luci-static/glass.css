@@ -437,3 +437,18 @@ pre, code, .cbi-input-textarea { font-family: ui-monospace, SFMono-Regular, Menl
 	.table-container { overflow-x: auto; }
 	.cbi-value-title { min-width: 0; }
 }
+
+
+/* ---------------- 防溢出：文字不再超出卡片/表格 ---------------- */
+.np-panel, .np-card, .db-card, .af-panel, .ifacebox, .table-container { overflow: hidden; }
+.np-hero { overflow: hidden; }
+.db-row, .af-dev, .np-card .t, .np-card .s, .np-app, .db-row .nm, .af-dev .nm { min-width: 0; }
+.db-row, .af-dev { overflow: hidden; }
+.table td, .table th,
+.cbi-value-description, .help-block, .np-card .s,
+.db-row .nm .h, .af-dev .nm .h { overflow-wrap: anywhere; word-break: break-word; }
+.table-container { overflow-x: auto; }
+.np-app .n, .np-app .v,
+.db-row .nm .n, .db-row .nm .h { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+pre, .cbi-input-textarea { overflow: auto; }
+img, svg, canvas { max-width: 100%; }
