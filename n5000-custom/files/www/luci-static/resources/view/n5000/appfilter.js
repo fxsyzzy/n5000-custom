@@ -24,10 +24,15 @@ var AFCSS = [
 	'.af-row .bar{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.22);overflow:hidden}',
 	'.af-row .bar>i{display:block;height:100%;border-radius:3px;background:var(--primary,#48A9C5)}',
 	'.af-row .vl{width:90px;text-align:right;font-variant-numeric:tabular-nums}',
-	'.af-dev{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.18);font-size:12.5px}',
+	'.af-dev{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.16);font-size:12.5px}',
 	'.af-dev:last-child{border-bottom:none}',
-	'.af-dev .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-	'.af-dev .vl{width:90px;text-align:right;font-variant-numeric:tabular-nums}',
+	'.af-dev .nm{flex:0 0 42%;min-width:0}',
+	'.af-dev .nm .n{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+	'.af-dev .nm .h{display:block;font-size:10.5px;opacity:.5;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+	'.af-dev .bar{flex:1;min-width:60px;max-width:420px;height:6px;border-radius:3px;background:rgba(127,127,127,.2);overflow:hidden}',
+	'.af-dev .bar>i{display:block;height:100%;border-radius:3px;background:var(--primary,#48A9C5);min-width:2px}',
+	'.af-dev .vl{width:84px;flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}',
+	'.af-dev .af-ctl{padding:2px 10px;font-size:11.5px;line-height:1.6;flex:0 0 auto}',
 	'.af-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}',
 	'.af-chk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}',
 	'.af-chk label{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(127,127,127,.3);border-radius:6px;cursor:pointer}',
@@ -163,16 +168,28 @@ return view.extend({
 				return '';
 			};
 			if (!devs.length) dl.appendChild(E('em', {}, ['暂无数据']));
+			var maxDev = 1;
+			devs.forEach(function(d) { maxDev = Math.max(maxDev, d.total || 0); });
 			devs.forEach(function(dev) {
-				var hasRule = rules.some(function(r) { return r.mac === dev.mac; });
-				dl.appendChild(E('div', { 'class': 'af-dev' }, [
-					E('span', { 'class': 'nm' }, [(dev.name || dev.mac) + (hasRule ? ' · 已管控' : '')]),
-					E('span', { 'class': 'vl' }, [afFmt(dev.total)]),
-					E('button', {
-						'class': 'btn cbi-button',
-						click: function() { self.openRule(dev.mac, dev.name); }
-					}, ['管控'])
-				]));
+				if (!dev.mac && (dev.total || 0) < 4096) return;
+				var hasRule = dev.mac && rules.some(function(r) { return r.mac === dev.mac; });
+				var nm = (dev.name && dev.name !== 'unknown') ? dev.name : (dev.ip || '未知设备');
+				var sub = [];
+				if (dev.ip && dev.ip !== nm) sub.push(dev.ip);
+				if (dev.mac && dev.mac !== 'unknown') sub.push(dev.mac);
+				var row = E('div', { 'class': 'af-dev' }, [
+					E('span', { 'class': 'nm' }, [
+						E('span', { 'class': 'n' }, [nm + (hasRule ? ' · 已管控' : '')]),
+						E('span', { 'class': 'h', 'title': sub.join(' · ') }, [sub.join(' · ') || ' '])
+					]),
+					E('span', { 'class': 'bar' }, [E('i', { 'style': 'width:' + Math.max(2, Math.round((dev.total || 0) / maxDev * 100)) + '%' })]),
+					E('span', { 'class': 'vl' }, [afFmt(dev.total)])
+				]);
+				if (dev.mac) row.appendChild(E('button', {
+					'class': 'btn cbi-button af-ctl',
+					click: function() { self.openRule(dev.mac, dev.name); }
+				}, ['管控']));
+				dl.appendChild(row);
 			});
 
 			/* 网站表 */
