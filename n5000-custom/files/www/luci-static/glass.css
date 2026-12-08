@@ -541,3 +541,12 @@ header.bg-primary::before,
 header.bg-primary::after {
 	display: none !important;
 }
+
+header.bg-primary,
+.main-header {
+	z-index: 120 !important;
+}
+#argon-appearance-options,
+.argon-appearance-panel {
+	z-index: 130 !important;
+}
