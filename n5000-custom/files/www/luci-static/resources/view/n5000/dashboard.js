@@ -414,9 +414,19 @@ return view.extend({
 			var dl = document.getElementById('db-devs');
 			dl.innerHTML = '';
 			if (!devs.length) dl.appendChild(E('em', {}, ['暂无数据']));
-			devs.slice(0, 20).forEach(function(dev) {
-				dl.appendChild(E('div', { 'class': 'db-row' }, [
-					E('span', { 'class': 'nm' }, [dev.name || dev.mac]),
+			var maxD = 1;
+			devs.forEach(function(d) { maxD = Math.max(maxD, d.total || 0); });
+			devs.filter(function(dev) { return dev.mac || (dev.total || 0) >= 4096; }).slice(0, 20).forEach(function(dev) {
+				var nm = (dev.name && dev.name !== 'unknown') ? dev.name : (dev.ip || '未知设备');
+				var sub = [];
+				if (dev.ip && dev.ip !== nm) sub.push(dev.ip);
+				if (dev.mac && dev.mac !== 'unknown') sub.push(dev.mac);
+				dl.appendChild(E('div', { 'class': 'db-row two' }, [
+					E('span', { 'class': 'nm' }, [
+						E('span', { 'class': 'n' }, [nm]),
+						E('span', { 'class': 'h', 'title': sub.join(' · ') }, [sub.join(' · ') || ' '])
+					]),
+					E('span', { 'class': 'bar' }, [E('i', { 'style': 'width:' + Math.max(2, Math.round((dev.total || 0) / maxD * 100)) + '%' })]),
 					E('span', { 'class': 'vl' }, [dbFmt(dev.total)])
 				]));
 			});
