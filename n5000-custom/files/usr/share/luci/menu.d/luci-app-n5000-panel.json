@@ -63,19 +63,6 @@
 			]
 		}
 	},
-	"admin/n5000/vault": {
-		"title": "密码本",
-		"order": 99,
-		"action": {
-			"type": "view",
-			"path": "n5000/vault"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-n5000-panel"
-			]
-		}
-	},
 	"admin/n5000/gameaccel": {
 		"title": "游戏加速",
 		"order": 5,
