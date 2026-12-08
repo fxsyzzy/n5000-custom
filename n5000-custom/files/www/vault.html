@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>N5000 · 密码本</title>
 <style>
@@ -273,7 +275,15 @@
     if(!a||a.length<6){ $('lockerr').textContent='主密码至少 6 位'; return; }
     if(a!==b){ $('lockerr').textContent='两次输入不一致'; return; }
     api('init',{master:a}).then(function(j){
-      if(j.code!==0){ $('lockerr').textContent=j.error||'创建失败'; return; }
+      if(j.code!==0){
+        if(String(j.error||'').indexOf('已存在')>=0){
+          $('lockerr').textContent='密码本已存在，请直接输入主密码解锁';
+          showLock(true);
+        } else {
+          $('lockerr').textContent=j.error||'创建失败';
+        }
+        return;
+      }
       token=j.token; sessionStorage.setItem('vault-token',token); entries=j.entries||[];
       showVault();
     });
