@@ -408,3 +408,32 @@ html[data-argon-mode="dark"] .login-page {
 .login-page video {
 	display: none !important;
 }
+
+
+/* ---------------- 排版与可读性 ---------------- */
+html, body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { font-size: 14px; line-height: 1.6; }
+
+#maincontent h2 { font-size: 20px; font-weight: 700; letter-spacing: .2px; margin: 0 0 2px; }
+#maincontent h3, .cbi-section h3 { font-size: 15px; font-weight: 600; margin: 14px 0 6px; }
+.cbi-section { padding: 16px 18px; }
+.cbi-section .cbi-section { padding: 0; }
+
+.cbi-value { padding: 6px 0; border-bottom: 1px dashed var(--lg-border); }
+.cbi-value:last-child { border-bottom: 0; }
+.cbi-value-title { font-size: 13.5px; font-weight: 600; }
+.cbi-value-description, .help-block, small { font-size: 12px; opacity: .8; line-height: 1.6; }
+
+.table th, .table td { padding: 9px 10px; font-size: 13px; }
+.table th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+
+pre, code, .cbi-input-textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55; }
+.cbi-input-text, .cbi-input-select, .cbi-input-password { height: 34px; padding: 0 10px; font-size: 13.5px; }
+.cbi-button { font-size: 13px; padding: 7px 15px; }
+
+@media (max-width: 820px) {
+	body { font-size: 13.5px; }
+	.cbi-section { padding: 12px; }
+	.table-container { overflow-x: auto; }
+	.cbi-value-title { min-width: 0; }
+}
