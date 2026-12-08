@@ -55,8 +55,7 @@ body {
 		radial-gradient(760px 600px at 50% 112%, rgba(170,240,225,.45) 0%, transparent 62%),
 		linear-gradient(160deg, #dfeaf7 0%, #eef4fb 48%, #e7eef9 100%) !important;
 	color: var(--lg-text) !important;
-	background-attachment: fixed !important;
-}
+	}
 
 html[data-argon-mode="dark"] body {
 	background:
@@ -65,8 +64,7 @@ html[data-argon-mode="dark"] body {
 		radial-gradient(760px 600px at 50% 114%, rgba(28,110,130,.38) 0%, transparent 62%),
 		linear-gradient(160deg, #0a111d 0%, #0b1322 50%, #080e18 100%) !important;
 	color: var(--lg-text) !important;
-	background-attachment: fixed !important;
-}
+	}
 
 /* ---------------- 磨砂块 ---------------- */
 .main-left,
@@ -391,15 +389,13 @@ html[data-argon-mode="dark"] {
 	background:
 		linear-gradient(180deg, rgba(244,249,255,.35), rgba(236,244,255,.55)),
 		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
-	background-attachment: fixed !important;
-}
+	}
 
 html[data-argon-mode="dark"] .login-page {
 	background:
 		linear-gradient(180deg, rgba(4,8,16,.38), rgba(4,8,16,.62)),
 		url('/luci-static/n5000/home-bg.jpg') center/cover no-repeat fixed !important;
-	background-attachment: fixed !important;
-}
+	}
 
 /* 隐藏 Argon 自带的背景层/视频，避免盖住图片 */
 .login-page .argon-background-layer,
@@ -514,3 +510,34 @@ img, svg, canvas { max-width: 100%; }
 .db-devsec { padding: 14px 18px 16px !important; }
 .db-devsec .db-row:last-child { margin-bottom: 0 !important; }
 .db-devsec .db-row { max-width: none !important; }
+
+
+/* ---------- 顶部栏：跟随主题玻璃化，不再整条纯黑 ---------- */
+header.bg-primary,
+.main-header {
+	background: rgba(255,255,255,.66) !important;
+	-webkit-backdrop-filter: blur(18px) saturate(160%);
+	backdrop-filter: blur(18px) saturate(160%);
+	border-bottom: 1px solid rgba(120,150,200,.18) !important;
+	color: var(--lg-text) !important;
+}
+html[data-argon-mode="dark"] header.bg-primary,
+html[data-argon-mode="dark"] .main-header,
+body.dark header.bg-primary {
+	background: rgba(14,20,32,.66) !important;
+	border-bottom-color: rgba(255,255,255,.10) !important;
+	color: #f2f6ff !important;
+}
+header.bg-primary a,
+header.bg-primary .btn,
+header.bg-primary button,
+header.bg-primary .cbi-button { color: inherit !important; }
+
+header.bg-primary,
+.main-header {
+	box-shadow: none !important;
+}
+header.bg-primary::before,
+header.bg-primary::after {
+	display: none !important;
+}
