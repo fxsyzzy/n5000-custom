@@ -25,13 +25,17 @@ now=$(date '+%F %T')
 issues=""
 add() { issues="$issues|$1"; }
 
-# 1) 关键服务
+# 1) 关键服务（缺失时自动拉起并恢复开机自启，拉起后仍缺失才告警）
 for svc in uhttpd dnsmasq dnscrypt-proxy appfilter trafficd collectd; do
-	case "$svc" in
-		collectd) pidof collectd >/dev/null 2>&1 || add "svc:collectd" ;;
-		dnscrypt-proxy) pidof dnscrypt-proxy >/dev/null 2>&1 || add "svc:dnscrypt" ;;
-		*) pidof "$svc" >/dev/null 2>&1 || add "svc:$svc" ;;
-	esac
+	pidof "$svc" >/dev/null 2>&1 && continue
+	/etc/init.d/$svc enable >/dev/null 2>&1
+	/etc/init.d/$svc start >/dev/null 2>&1
+	sleep 1
+	if pidof "$svc" >/dev/null 2>&1; then
+		logger -t n5000-health "服务 $svc 缺失，已自动拉起并恢复开机自启"
+	else
+		add "svc:$svc"
+	fi
 done
 
 # 2) DNS / 外网
