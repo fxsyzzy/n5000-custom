@@ -1,0 +1,27 @@
+#!/bin/sh
+# N5000 安全关机接口（先 sync 落盘，再 poweroff）
+# 用法：/cgi-bin/shutdown?action=shutdown[&dry=1]
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+. /usr/lib/n5000/api.sh
+send_json() { printf 'Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n'; }
+parse_qs() { printf '%s' "$QUERY_STRING" | tr '&' '\n' | sed -n "s/^$1=//p" | head -n1; }
+
+ACTION=$(parse_qs action)
+DRY=$(parse_qs dry)
+
+send_json
+case "$ACTION" in
+	shutdown)
+		if [ "$DRY" = "1" ]; then
+			echo '{"ok":true,"dry":true,"msg":"would sync + poweroff"}'
+			exit 0
+		fi
+		sync
+		( sleep 2; /sbin/poweroff >/dev/null 2>&1 ) &
+		echo '{"ok":true,"msg":"shutting down"}'
+		;;
+	*)
+		echo '{"ok":false,"msg":"unknown action"}'
+		;;
+esac

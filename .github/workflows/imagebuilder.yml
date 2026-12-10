@@ -29,7 +29,7 @@ jobs:
           tar --use-compress-program=unzstd -xf ib.tar.zst -C ib --strip-components=1
 
       - name: Inject N5000 board support
-        run: python3 n5000-custom/board/inject_imagebuilder.py ib
+        run: python3 board/inject_imagebuilder.py ib
 
       - name: Build image
         run: |
@@ -40,7 +40,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p out
-          cp -v ib/bin/targets/mediatek/filogic/*nradio_n5000*sysupgrade.bin out/ || true
+          cp -v ib/bin/targets/mediatek/filogic/*nradio_n5000*sysupgrade.bin out/
           cp -v ib/bin/targets/mediatek/filogic/profiles.json out/ || true
           cd out
           ls -lh
@@ -52,3 +52,4 @@ jobs:
         with:
           name: n5000-imagebuilder-firmware
           path: out/
+          if-no-files-found: error

@@ -1,0 +1,33 @@
+test_board_script_permissions (test_board.BoardTests.test_board_script_permissions) ... ok
+test_missing_upstream_anchor_fails (test_board.BoardTests.test_missing_upstream_anchor_fails) ... ok
+test_platform_patch_is_idempotent (test_board.BoardTests.test_platform_patch_is_idempotent) ... ok
+test_cgi_gate_coverage (test_regressions.Repository.test_cgi_gate_coverage) ... ok
+test_no_empty_menu_override (test_regressions.Repository.test_no_empty_menu_override) ... ok
+test_syntax (test_regressions.Repository.test_syntax) ... ok
+test_workflow_paths (test_regressions.Repository.test_workflow_paths) ... ok
+test_appfilter_first_boot_valid_json (test_regressions.Router.test_appfilter_first_boot_valid_json) ... ok
+test_backup_missing_required_config_fails (test_regressions.Router.test_backup_missing_required_config_fails) ... ok
+test_backup_roundtrip_and_corruption (test_regressions.Router.test_backup_roundtrip_and_corruption) ... ok
+test_favorites_create_unique_section (test_regressions.Router.test_favorites_create_unique_section) ... ok
+test_favorites_selector_injection (test_regressions.Router.test_favorites_selector_injection) ... ok
+test_game_combined_protocol (test_regressions.Router.test_game_combined_protocol) ... ok
+test_game_invalid_ip (test_regressions.Router.test_game_invalid_ip) ... ok
+test_game_port_range (test_regressions.Router.test_game_port_range) ... ok
+test_gate_auth_and_methods (test_regressions.Router.test_gate_auth_and_methods) ... ok
+test_gate_body_validation (test_regressions.Router.test_gate_body_validation) ... ok
+test_gate_rejects_non_admin_and_partial_login (test_regressions.Router.test_gate_rejects_non_admin_and_partial_login) ... ok
+test_guest_false_is_preserved (test_regressions.Router.test_guest_false_is_preserved) ... ok
+test_guest_long_password_rejected (test_regressions.Router.test_guest_long_password_rejected) ... ok
+test_guest_true_is_preserved (test_regressions.Router.test_guest_true_is_preserved) ... ok
+test_invalid_appfilter_does_not_delete_rules (test_regressions.Router.test_invalid_appfilter_does_not_delete_rules) ... ok
+test_lowlatency_zero_upload (test_regressions.Router.test_lowlatency_zero_upload) ... ok
+test_status_quoted_ssid (test_regressions.Router.test_status_quoted_ssid) ... ok
+test_traffic_continues_without_appfilter (test_regressions.Router.test_traffic_continues_without_appfilter) ... ok
+test_traffic_invalid_interval (test_regressions.Router.test_traffic_invalid_interval) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 3.199s
+
+OK
+Syntax checks: {'js': 18, 'json': 10, 'shell': 65}
+Frontend behavior checks passed

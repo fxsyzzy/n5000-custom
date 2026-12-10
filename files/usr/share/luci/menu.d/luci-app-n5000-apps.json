@@ -1,0 +1,13 @@
+{
+	"admin/n5000/apps": {
+		"title": "更多应用",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "n5000/apps"
+		},
+		"depends": {
+			"acl": [ "luci-app-n5000-panel" ]
+		}
+	}
+}

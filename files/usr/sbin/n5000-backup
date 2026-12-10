@@ -1,0 +1,64 @@
+#!/bin/sh
+# Encrypted configuration backups; publish only after full archive verification.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 077
+KEY=/etc/n5000-backup.key
+DIR=/root/backups
+mkdir -p "$DIR" || exit 1
+chmod 700 "$DIR"
+TMP=$(mktemp -d /tmp/n5000-backup.XXXXXX) || exit 1
+trap 'rm -rf "$TMP"' EXIT
+trap 'exit 1' HUP INT TERM
+fail() { echo "$*" >&2; exit 1; }
+verify_archive() {
+ tar -tzf "$1" >/dev/null 2>&1 || return 1
+ tar -xOzf "$1" payload.tar.gz > "$TMP/verify-payload.tar.gz" || return 1
+ tar -tzf "$TMP/verify-payload.tar.gz" >/dev/null 2>&1
+}
+case "${1:-backup}" in
+backup)
+ if [ ! -s "$KEY" ]; then
+  head -c 32 /dev/urandom | base64 > "$TMP/key" || fail '生成密钥失败'
+  # Hard link ensures concurrent requests cannot overwrite each other's key.
+  keytmp=$(mktemp /etc/n5000-key.XXXXXX) || fail '创建密钥失败'
+  cat "$TMP/key" > "$keytmp" && ln "$keytmp" "$KEY" 2>/dev/null
+  rm -f "$keytmp"
+ fi
+ [ -s "$KEY" ] || fail '备份密钥缺失或为空'
+ chmod 600 "$KEY"
+ set -- /etc/config
+ for item in /etc/collectd.conf /etc/dnscrypt-proxy2 /etc/traffic /etc/crontabs /etc/uci-defaults /etc/sysctl.d /etc/fw_env.config /etc/n5000-blocked-macs /www/cgi-bin /usr/sbin/n5000-*; do
+  [ ! -e "$item" ] || set -- "$@" "$item"
+ done
+ tar -czf "$TMP/payload.tar.gz" "$@" 2> "$TMP/tar.log" || fail "配置归档失败: $(cat "$TMP/tar.log")"
+ if command -v apk >/dev/null 2>&1; then apk list --installed > "$TMP/packages.txt" 2>/dev/null
+ elif command -v opkg >/dev/null 2>&1; then opkg list-installed > "$TMP/packages.txt"
+ else echo 'package manager unavailable' > "$TMP/packages.txt"; fi
+ uci export > "$TMP/uci-export.txt" || fail 'UCI 导出失败'
+ cat /etc/openwrt_release > "$TMP/openwrt_release" || fail '发行版信息缺失'
+ cat /proc/mtd > "$TMP/mtd.txt" 2>/dev/null || : > "$TMP/mtd.txt"
+ tar -czf "$TMP/bundle.tar.gz" -C "$TMP" payload.tar.gz packages.txt uci-export.txt openwrt_release mtd.txt || fail '打包失败'
+ verify_archive "$TMP/bundle.tar.gz" || fail '归档校验失败'
+ out="$DIR/n5000-$(date +%Y%m%d-%H%M%S)-$$.tar.gz.enc"
+ openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -md sha256 -pass "file:$KEY" -in "$TMP/bundle.tar.gz" -out "$TMP/encrypted" || fail '加密失败'
+ cp "$TMP/encrypted" "$out.tmp" && mv "$out.tmp" "$out" || fail '备份落盘失败'
+ sha256sum "$out" > "$out.sha256" || fail '校验和写入失败'
+ if awk '$2=="/mnt/sda1" {found=1} END {exit !found}' /proc/mounts; then
+  mkdir -p /mnt/sda1/backups && cp "$out" "$out.sha256" /mnt/sda1/backups/ || echo '警告：外置盘复制失败' >&2
+ fi
+ ls -1t "$DIR"/*.enc 2>/dev/null | tail -n +9 | while IFS= read -r old; do rm -f "$old" "$old.sha256"; done
+ echo "备份完成: $out；请另行保存 $KEY"
+ ;;
+verify)
+ newest=$(ls -1t "$DIR"/*.enc 2>/dev/null | head -n1)
+ [ -n "$newest" ] || fail '没有备份可验证'
+ [ -s "$newest.sha256" ] || fail '缺少校验和'
+ sha256sum -c "$newest.sha256" >/dev/null 2>&1 || fail 'SHA256 校验失败'
+ openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 -pass "file:$KEY" -in "$newest" -out "$TMP/bundle.tar.gz" 2>/dev/null || fail '解密失败'
+ verify_archive "$TMP/bundle.tar.gz" || fail '外层或配置归档损坏'
+ echo "SHA256、解密、外层归档、配置归档检查通过: $newest"
+ ;;
+list) ls -lh "$DIR"/*.enc 2>/dev/null ;;
+*) fail '用法: n5000-backup {backup|verify|list}' ;;
+esac
