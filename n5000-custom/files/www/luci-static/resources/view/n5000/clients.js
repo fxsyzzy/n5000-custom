@@ -53,7 +53,7 @@ return view.extend({
 			E('div', { class: 'n5c-stat', id: 'n5c-stat' }),
 			E('div', { class: 'n5c-tools' }, [
 				E('input', { id: 'n5c-q', placeholder: '搜索 设备名 / IP / MAC…', oninput: function() { self.filter = this.value.trim().toLowerCase(); self.paint(); } }),
-				E('button', { class: 'btn cbi-button', onclick: function() { self.fetchList().then(function() { self.paint(); }); } }, ['刷新']),
+				E('button', { class: 'btn cbi-button', click: function() { self.fetchList().then(function() { self.paint(); }); } }, ['刷新']),
 				E('span', { id: 'n5c-time', style: 'font-size:11.5px;opacity:.55' })
 			]),
 			E('div', { id: 'n5c-body' })
@@ -122,9 +122,9 @@ return view.extend({
 				if (c.blocked) badges.push(E('span', { class: 'n5c-badge n5c-blocked' }, ['已拉黑']));
 				var btns = [];
 				if (c.type === 'wifi') {
-					if (c.online) btns.push(E('button', { onclick: function() { self.act(c.mac, 'kick', c.host || c.mac); } }, ['踢下线']));
-					if (c.blocked) btns.push(E('button', { onclick: function() { self.act(c.mac, 'unblock', c.host || c.mac); } }, ['解除拉黑']));
-					else btns.push(E('button', { class: 'danger', onclick: function() { self.act(c.mac, 'block', c.host || c.mac); } }, ['拉黑']));
+					if (c.online) btns.push(E('button', { click: function() { self.act(c.mac, 'kick', c.host || c.mac); } }, ['踢下线']));
+					if (c.blocked) btns.push(E('button', { click: function() { self.act(c.mac, 'unblock', c.host || c.mac); } }, ['解除拉黑']));
+					else btns.push(E('button', { class: 'danger', click: function() { self.act(c.mac, 'block', c.host || c.mac); } }, ['拉黑']));
 				}
 				return E('tr', { class: c.online ? '' : 'off' }, [
 					E('td', {}, [E('div', { class: 'n5c-name' }, [c.host || '未知设备']), E('div', { class: 'n5c-sub' }, [c.mac || ''])]),
