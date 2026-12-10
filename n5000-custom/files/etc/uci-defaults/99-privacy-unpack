@@ -1,0 +1,6 @@
+#!/bin/sh
+# 首次启动：拦截列表以 gz 随固件打包，解压为 dnsmasq addnhosts 可用格式
+[ -f /etc/privacy/hosts.block ] && exit 0
+[ -f /etc/privacy/hosts.block.gz ] || exit 0
+gunzip -c /etc/privacy/hosts.block.gz > /etc/privacy/hosts.block.tmp 2>/dev/null && \
+	mv /etc/privacy/hosts.block.tmp /etc/privacy/hosts.block

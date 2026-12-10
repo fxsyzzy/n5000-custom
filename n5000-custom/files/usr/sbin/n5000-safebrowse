@@ -5,6 +5,8 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
 BLOCKLIST=/etc/privacy/hosts.block
+# 仓库为控制体积以 .gz 形式携带拦截列表，首次使用时解压
+[ -f "$BLOCKLIST" ] || { [ -f "$BLOCKLIST.gz" ] && gunzip -c "$BLOCKLIST.gz" > "$BLOCKLIST" 2>/dev/null; }
 DNSLOG=/var/log/dnsmasq.log
 
 get() { uci -q get "n5000.$1" 2>/dev/null; }
