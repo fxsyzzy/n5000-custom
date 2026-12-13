@@ -1,0 +1,449 @@
+/* ---------- 调色板：浅色（白底黑字） ---------- */
+:root {
+	color-scheme: light;
+	--light-primary: #000;
+	--light-on-primary: #fff;
+	--primary: #000;
+	--accent-text: #fff;
+	--text-strong: #000;
+	--text-color: #111;
+	--muted-text: #555;
+	--control-text: #111;
+	--soft-text: #888;
+	--text-on-accent: #fff;
+	--text-inverse: #fff;
+	--placeholder-color: #888;
+	--link-color: #000;
+	--help-text: #000;
+	--code-text: #000;
+	--background-color: #fff;
+	--main-bg: transparent;
+	--surface-color: #fff;
+	--surface-raised: #fff;
+	--surface-panel: #fff;
+	--surface-muted: #fafafa;
+	--surface-inset: #f5f5f5;
+	--surface-active: #eee;
+	--surface-contrast: #eee;
+	--row-color: #fafafa;
+	--row-alt: #fff;
+	--border-color: #000;
+	--border-subtle: #000;
+	--border-muted: #c8c8c8;
+	--border-strong: #000;
+	--border-emphasis: #000;
+	--separator-color: #e5e5e5;
+	--table-border: 1px solid #000;
+	--success: #000;
+	--info: #333;
+	--warning: #000;
+	--danger: #000;
+	--blur-radius: 0;
+	--blur-opacity: 0;
+	--accent-shadow-color: transparent;
+	--button-hover-shadow: none;
+	--command-shadow: none;
+	--dropdown-shadow: none;
+	--control-focus-shadow: none;
+	--focus-ring: #000;
+	--control-focus: #000;
+	--chart-series-1: #000;
+	--chart-series-2: #333;
+	--chart-series-3: #555;
+	--chart-series-4: #777;
+	--chart-series-5: #999;
+}
+
+/* ---------- 调色板：深色（黑底白字） ---------- */
+html[data-argon-mode="dark"] {
+	color-scheme: dark;
+	--primary: #fff;
+	--accent-text: #000;
+	--text-strong: #fff;
+	--text-color: #eee;
+	--muted-text: #aaa;
+	--control-text: #eee;
+	--soft-text: #777;
+	--text-on-accent: #000;
+	--text-inverse: #000;
+	--placeholder-color: #777;
+	--link-color: #fff;
+	--help-text: #fff;
+	--code-text: #fff;
+	--background-color: #000;
+	--surface-color: #000;
+	--surface-raised: #000;
+	--surface-panel: #000;
+	--surface-muted: #111;
+	--surface-inset: #0a0a0a;
+	--surface-active: #333;
+	--surface-contrast: #222;
+	--row-color: #0a0a0a;
+	--row-alt: #000;
+	--border-color: #fff;
+	--border-subtle: #fff;
+	--border-muted: #444;
+	--border-strong: #fff;
+	--border-emphasis: #fff;
+	--separator-color: #222;
+	--table-border: 1px solid #fff;
+	--success: #fff;
+	--info: #ccc;
+	--warning: #fff;
+	--danger: #fff;
+	--focus-ring: #fff;
+	--control-focus: #fff;
+	--chart-series-1: #fff;
+	--chart-series-2: #ccc;
+	--chart-series-3: #999;
+	--chart-series-4: #777;
+	--chart-series-5: #555;
+}
+
+/* ---------- 全局：白纸黑字 / 黑纸白字 ---------- */
+html, body {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif !important;
+}
+html[data-argon-mode="dark"], html[data-argon-mode="dark"] body {
+	background: #000 !important;
+	background-image: none !important;
+	color: #fff !important;
+}
+#maincontent, .main, .main-right, .main-left, #mainmenu, #tabmenu, .cbi-map, .cbi-section, .cbi-section-node, .cbi-value, .cbi-value-title, .cbi-value-description, .cbi-input-text, .cbi-input-select, .cbi-input-password, .cbi-input-file, .cbi-input-textarea, .cbi-section-description, .help-block, .table, .ifacebox, .ifacebox-head, .ifacebox-body {
+	background: transparent !important;
+	color: inherit !important;
+}
+a, a:link, a:visited { color: var(--link-color) !important; text-decoration: none !important; }
+a:hover { text-decoration: underline !important; }
+
+h1, h2, h3, h4, h5, h6, .cbi-title, .cbi-section h3, legend {
+	color: var(--text-strong) !important;
+	font-weight: 600 !important;
+	letter-spacing: 0 !important;
+}
+
+/* ---------- 顶栏 ---------- */
+header, header.bg-primary, .main-header {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 0 !important;
+	border-bottom: 1px solid #000 !important;
+	box-shadow: none !important;
+	backdrop-filter: none !important;
+}
+html[data-argon-mode="dark"] header, html[data-argon-mode="dark"] header.bg-primary, html[data-argon-mode="dark"] .main-header {
+	background: #000 !important;
+	color: #fff !important;
+	border-bottom: 1px solid #fff !important;
+}
+header.bg-primary::before, header.bg-primary::after { display: none !important; }
+header a, header .brand, header .cbi-button { color: inherit !important; }
+
+/* ---------- 侧边栏 ---------- */
+.main-left, #mainmenu, .main-left .nav, .main-left .submenu {
+	background: #fff !important;
+	background-image: none !important;
+	border: 0 !important;
+	border-right: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	backdrop-filter: none !important;
+}
+html[data-argon-mode="dark"] .main-left, html[data-argon-mode="dark"] #mainmenu {
+	background: #000 !important;
+	border-right: 1px solid #fff !important;
+}
+#mainmenu a, .main-left a {
+	color: #000 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] #mainmenu a, html[data-argon-mode="dark"] .main-left a { color: #fff !important; }
+#mainmenu a:hover, .main-left a:hover { background: #000 !important; color: #fff !important; text-decoration: none !important; }
+html[data-argon-mode="dark"] #mainmenu a:hover, html[data-argon-mode="dark"] .main-left a:hover { background: #fff !important; color: #000 !important; }
+#mainmenu li.active > a, .main-left li.active > a, .main-left a.active {
+	background: #000 !important;
+	color: #fff !important;
+	border-radius: 0 !important;
+}
+html[data-argon-mode="dark"] #mainmenu li.active > a, html[data-argon-mode="dark"] .main-left li.active > a, html[data-argon-mode="dark"] .main-left a.active {
+	background: #fff !important;
+	color: #000 !important;
+}
+.main-left .brand, .main-left .logo, .main-left .sidebar-header { background: transparent !important; color: inherit !important; }
+
+/* ---------- 卡片 / 面板：1px 黑线，无圆角无阴影 ---------- */
+.main-card, .cbi-section, .cbi-map, .cbi-dashboard, .ifacebox, .table-container, .login-container, .login-form, .modal-content, .dropdown-menu, .cbi-page-actions, .cbi-section-node, .cbi-tabcontainer {
+	background: #fff !important;
+	background-image: none !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+}
+html[data-argon-mode="dark"] .main-card, html[data-argon-mode="dark"] .cbi-section, html[data-argon-mode="dark"] .cbi-map, html[data-argon-mode="dark"] .cbi-dashboard, html[data-argon-mode="dark"] .ifacebox, html[data-argon-mode="dark"] .table-container, html[data-argon-mode="dark"] .login-container, html[data-argon-mode="dark"] .login-form, html[data-argon-mode="dark"] .modal-content, html[data-argon-mode="dark"] .dropdown-menu, html[data-argon-mode="dark"] .cbi-page-actions, html[data-argon-mode="dark"] .cbi-section-node, html[data-argon-mode="dark"] .cbi-tabcontainer {
+	background: #000 !important;
+	border: 1px solid #fff !important;
+}
+.cbi-section .cbi-section, .cbi-section .cbi-section-node, #maincontent .cbi-section-node {
+	border: 0 !important;
+	background: transparent !important;
+}
+
+/* ---------- 表格 ---------- */
+.table, table { border-collapse: collapse !important; background: transparent !important; }
+.table th, table th {
+	background: #000 !important;
+	color: #fff !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	font-weight: 600 !important;
+}
+html[data-argon-mode="dark"] .table th, html[data-argon-mode="dark"] table th {
+	background: #fff !important;
+	color: #000 !important;
+	border-color: #fff !important;
+}
+.table td, table td {
+	background: transparent !important;
+	color: inherit !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+}
+html[data-argon-mode="dark"] .table td, html[data-argon-mode="dark"] table td { border-color: #fff !important; }
+.table tr:hover td, table tr:hover td { background: #f2f2f2 !important; }
+html[data-argon-mode="dark"] .table tr:hover td, html[data-argon-mode="dark"] table tr:hover td { background: #1a1a1a !important; }
+
+/* ---------- 按钮 ---------- */
+.btn, .cbi-button, button, input[type="button"], input[type="submit"], .cbi-button-apply, .cbi-button-save, .cbi-button-reset, .cbi-button-remove, .cbi-button-add, .cbi-button-negative, .cbi-button-positive {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	backdrop-filter: none !important;
+}
+.btn:hover, .cbi-button:hover, button:hover, input[type="button"]:hover, input[type="submit"]:hover {
+	background: #000 !important;
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] .btn, html[data-argon-mode="dark"] .cbi-button, html[data-argon-mode="dark"] button, html[data-argon-mode="dark"] input[type="button"], html[data-argon-mode="dark"] input[type="submit"],
+html[data-argon-mode="dark"] .cbi-button-apply, html[data-argon-mode="dark"] .cbi-button-save, html[data-argon-mode="dark"] .cbi-button-reset, html[data-argon-mode="dark"] .cbi-button-remove, html[data-argon-mode="dark"] .cbi-button-add {
+	background: #000 !important;
+	color: #fff !important;
+	border: 1px solid #fff !important;
+}
+html[data-argon-mode="dark"] .btn:hover, html[data-argon-mode="dark"] .cbi-button:hover, html[data-argon-mode="dark"] button:hover, html[data-argon-mode="dark"] input[type="button"]:hover, html[data-argon-mode="dark"] input[type="submit"]:hover {
+	background: #fff !important;
+	color: #000 !important;
+}
+.btn-primary, .cbi-button-action, .cbi-button-positive, .cbi-button-apply, .cbi-button-save {
+	background: #000 !important;
+	color: #fff !important;
+	border-color: #000 !important;
+}
+html[data-argon-mode="dark"] .btn-primary, html[data-argon-mode="dark"] .cbi-button-action, html[data-argon-mode="dark"] .cbi-button-positive, html[data-argon-mode="dark"] .cbi-button-apply, html[data-argon-mode="dark"] .cbi-button-save {
+	background: #fff !important;
+	color: #000 !important;
+	border-color: #fff !important;
+}
+.cbi-button-negative, .cbi-button-remove { border-style: solid !important; }
+
+/* ---------- 输入框 ---------- */
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea, .cbi-input-text, .cbi-input-select, .cbi-input-password, .cbi-input-textarea {
+	background: transparent !important;
+	color: inherit !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] input[type="text"], html[data-argon-mode="dark"] input[type="password"], html[data-argon-mode="dark"] input[type="number"], html[data-argon-mode="dark"] input[type="search"], html[data-argon-mode="dark"] select, html[data-argon-mode="dark"] textarea {
+	border: 1px solid #fff !important;
+}
+input:focus, select:focus, textarea:focus, .cbi-input-text:focus {
+	border-color: #000 !important;
+	outline: 1px solid #000 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] input:focus, html[data-argon-mode="dark"] select:focus, html[data-argon-mode="dark"] textarea:focus {
+	border-color: #fff !important;
+	outline: 1px solid #fff !important;
+}
+input[type="checkbox"], input[type="radio"] { accent-color: #000; }
+html[data-argon-mode="dark"] input[type="checkbox"], html[data-argon-mode="dark"] input[type="radio"] { accent-color: #fff; }
+
+/* ---------- 进度条 / 徽标 ---------- */
+.progress, .progress-bar, .cbi-progressbar, .cbi-progressbar > div {
+	background: #000 !important;
+	background-image: none !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+.progress > div, .progress-bar { background: #000 !important; }
+.badge, .label, .cbi-section-table .label, .ifacebox .badge {
+	background: #000 !important;
+	color: #fff !important;
+	border-radius: 0 !important;
+	border: 1px solid #000 !important;
+}
+html[data-argon-mode="dark"] .badge, html[data-argon-mode="dark"] .label {
+	background: #fff !important;
+	color: #000 !important;
+	border-color: #fff !important;
+}
+
+/* ---------- 标签页 / 下拉 ---------- */
+.cbi-tabmenu, .tabs { border-bottom: 1px solid #000 !important; background: transparent !important; }
+.cbi-tabmenu > li > a, .tabs > li > a {
+	background: transparent !important;
+	color: inherit !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+}
+.cbi-tabmenu > li.current > a, .tabs > li.active > a, .cbi-tabmenu > li > a:hover, .tabs > li > a:hover {
+	background: #000 !important;
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] .cbi-tabmenu > li.current > a, html[data-argon-mode="dark"] .tabs > li.active > a {
+	background: #fff !important;
+	color: #000 !important;
+}
+
+/* ---------- 登录页 ---------- */
+.login-container, .login-form, #login, body.login {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	backdrop-filter: none !important;
+}
+html[data-argon-mode="dark"] .login-container, html[data-argon-mode="dark"] .login-form, html[data-argon-mode="dark"] #login, html[data-argon-mode="dark"] body.login {
+	background: #000 !important;
+	color: #fff !important;
+}
+.login-container .login-form, .login-form .cbi-input-user { border: 1px solid currentColor !important; }
+
+/* ---------- 提示 / 通知 ---------- */
+.alert, .notice, .cbi-section-error, .cbi-error, .errorbox, .warning, .info {
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	background: #fff !important;
+	color: #000 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] .alert, html[data-argon-mode="dark"] .notice, html[data-argon-mode="dark"] .errorbox {
+	border: 1px solid #fff !important;
+	background: #000 !important;
+	color: #fff !important;
+}
+
+/* ---------- 页脚 / 杂项 ---------- */
+footer, .footer, .main-footer, .cbi-page-actions { background: transparent !important; border-color: #000 !important; }
+html[data-argon-mode="dark"] footer, html[data-argon-mode="dark"] .footer { border-color: #fff !important; }
+hr, .cbi-section hr, .separator { border: 0 !important; border-top: 1px solid #000 !important; }
+html[data-argon-mode="dark"] hr, html[data-argon-mode="dark"] .separator { border-top: 1px solid #fff !important; }
+#maincontent { background: transparent !important; }
+.ifacebox-head { background: #000 !important; color: #fff !important; border-radius: 0 !important; }
+html[data-argon-mode="dark"] .ifacebox-head { background: #fff !important; color: #000 !important; }
+.echarts, canvas { filter: grayscale(1) !important; }
+
+/* ---------- 滚动条 ---------- */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #fff; }
+::-webkit-scrollbar-thumb { background: #000; }
+html[data-argon-mode="dark"] ::-webkit-scrollbar-track { background: #000; }
+html[data-argon-mode="dark"] ::-webkit-scrollbar-thumb { background: #fff; }
+
+/* 隐藏装饰性元素 */
+.argon-bg-image, #argon-bg, .background-image, .main-left .bg { display: none !important; }
+
+/* ---------- Argon 侧栏容器：跟随主题底色，去掉白色块 ---------- */
+.main-left ul, .main-left ul.nav, .main-left .nav, .main-left .slide-menu,
+.main-left li.slide, .main-left li, .main-left .submenu, #mainmenu ul, #mainmenu li {
+	background: transparent !important;
+	background-image: none !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+.main-left .nav-item, .main-left .slide-menu a, #mainmenu .slide-menu a { border-radius: 0 !important; }
+
+/* 表格斑马纹统一为透明 */
+.table tbody tr:nth-child(odd) td, .table tbody tr:nth-child(even) td,
+table tr:nth-child(odd) td, table tr:nth-child(even) td {
+	background: transparent !important;
+}
+/* ---------- 菜单图标：去掉彩色底，统一走单色 ---------- */
+.main-left .menu-icon, .main-left .menu-icon i, .main-left .menu-icon svg, #mainmenu .menu-icon {
+	background: transparent !important;
+	color: currentColor !important;
+	filter: grayscale(1) !important;
+	box-shadow: none !important;
+}
+.main-left button.menu, .main-left .menu, .main-left .slide > a {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+.main-left .menu.active, #mainmenu li.active > a, #mainmenu a.food.active {
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] .main-left .menu.active, html[data-argon-mode="dark"] #mainmenu a.food.active {
+	background: #fff !important;
+	color: #000 !important;
+}
+/* ---------- 顶栏按钮内部：去掉彩色胶囊 ---------- */
+header button, .main-header button, header a.btn, .main-header a.btn {
+	background: transparent !important;
+	background-image: none !important;
+	border: 1px solid currentColor !important;
+	color: inherit !important;
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+header button *, .main-header button *, header a.btn *, .main-header a.btn * {
+	background: transparent !important;
+	background-image: none !important;
+	color: inherit !important;
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+/* ---------- 兜底：所有按钮类元素强制黑白（含 success/positive/action 变体） ---------- */
+[class*="cbi-button"], .btn, button, input[type="button"], input[type="submit"], .cbi-page-actions a {
+	background-color: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+}
+[class*="cbi-button"] *, .btn *, button *, .cbi-page-actions a * { background: transparent !important; background-image: none !important; color: inherit !important; }
+html[data-argon-mode="dark"] [class*="cbi-button"], html[data-argon-mode="dark"] .btn, html[data-argon-mode="dark"] button, html[data-argon-mode="dark"] input[type="button"], html[data-argon-mode="dark"] input[type="submit"], html[data-argon-mode="dark"] .cbi-page-actions a {
+	background-color: #000 !important;
+	color: #fff !important;
+	border: 1px solid #fff !important;
+}
+html[data-argon-mode="dark"] [class*="cbi-button"]:hover, html[data-argon-mode="dark"] .btn:hover, html[data-argon-mode="dark"] button:hover {
+	background-color: #fff !important;
+	color: #000 !important;
+}
+/* ---------- 轮询状态指示（刷新按钮）：去掉彩色胶囊 ---------- */
+[data-indicator], [data-indicator="poll-status"], [data-style="active"], [data-style="inactive"] {
+	background: transparent !important;
+	background-image: none !important;
+	color: inherit !important;
+	border: 1px solid currentColor !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 2px 10px !important;
+}

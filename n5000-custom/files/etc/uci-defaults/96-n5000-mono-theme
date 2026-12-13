@@ -1,0 +1,7 @@
+#!/bin/sh
+# 注册 Mono（纯黑白极简）主题到 LuCI 主题列表
+if uci -q get luci.themes >/dev/null 2>&1; then
+	uci -q get luci.themes.Mono >/dev/null 2>&1 || uci -q set luci.themes.Mono='/luci-static/mono'
+	uci -q commit luci
+fi
+exit 0
