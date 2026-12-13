@@ -110,7 +110,14 @@ jobs:
           check "grep -q 'ucidef_set_interfaces_lan_wan \"eth0\" \"eth1\"' openwrt/target/linux/mediatek/filogic/base-files/etc/board.d/02_network" "board 02_network"
           echo "--- 当前 .config 关键行 ---"
           grep -E '^CONFIG_PACKAGE_(luci-app-passwall|firewall4|dnsmasq|kmod-nft-tproxy|kmod-nft-socket)=' openwrt/.config || true
-          for sym in luci-app-passwall firewall4 dnsmasq kmod-nft-tproxy kmod-nft-socket; do
+          # dnsmasq 允许任一实现（dnsmasq / dnsmasq-full / dnsmasq-dhcpv6），feed 依赖可能选 full
+          if grep -Eq "^CONFIG_PACKAGE_dnsmasq(-full|-dhcpv6)?=y" openwrt/.config; then
+            echo "PASS: DNS/DHCP 实现已选中"
+          else
+            echo "FAIL: 未选中任何 dnsmasq 实现"
+            fail=1
+          fi
+          for sym in luci-app-passwall firewall4 kmod-nft-tproxy kmod-nft-socket; do
             if grep -q "^CONFIG_PACKAGE_$sym=y" openwrt/.config; then
               echo "PASS: 包 $sym"
             else
