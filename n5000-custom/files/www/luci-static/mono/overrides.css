@@ -715,3 +715,212 @@ html[data-argon-mode="dark"] .np-badge, html[data-argon-mode="dark"] .cbi-tabmen
 	background: transparent !important;
 	color: #fff !important;
 }
+/* ============================================================
+   彻底清除残留黑色填充：登录页 / 标签页 / OpenClash 等插件页面
+   ============================================================ */
+/* 登录页：去掉壁纸与装饰黑块，保持纯白 */
+html, body, body.login, #login, .login-page, .login-container {
+	background: #fff !important;
+	background-image: none !important;
+}
+.main-bg, #main-bg, .argon-background-layer, .argon-background-media,
+.argon-background-controls, .background-controls, #argon-local-background,
+.argon-background, video, .video, span.border, .login-background {
+	display: none !important;
+}
+body input.cbi-button, body .cbi-button, body .login-container input,
+body form input[type="submit"], body form input[type="button"] {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+/* 标签页：取消 active 的黑底填充，改为描边 */
+ul.tabs > li, ul.tabs > li > a, .cbi-tabmenu > li, .cbi-tabmenu > li > a, .tabs > li > a {
+	background: transparent !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid transparent !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+ul.tabs > li.active, ul.tabs > li.current, ul.tabs > li > a.active, ul.tabs > li.active > a,
+ul.tabs > li.current > a, .cbi-tabmenu > li.current > a, .cbi-tabmenu > li.current,
+.tabs > li.active > a, .tabs > li > a.active {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	font-weight: 700 !important;
+}
+html[data-argon-mode="dark"] ul.tabs > li, html[data-argon-mode="dark"] ul.tabs > li > a,
+html[data-argon-mode="dark"] .cbi-tabmenu > li > a {
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] ul.tabs > li.active, html[data-argon-mode="dark"] ul.tabs > li.active > a,
+html[data-argon-mode="dark"] .cbi-tabmenu > li.current > a {
+	background: #000 !important;
+	color: #fff !important;
+	border: 1px solid #fff !important;
+}
+/* 插件页面（OpenClash 等）：所有按钮、开关、提示条不再纯黑填充 */
+body #maincontent .dashboard-btn,
+body #maincontent input.dashboard-btn,
+body #maincontent button.dashboard-btn,
+body #maincontent .config-upload-btn-large,
+body #maincontent .btn, body #maincontent .cbi-button,
+body #maincontent input[type="button"], body #maincontent input[type="submit"],
+body #maincontent button {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+body #maincontent .plugin-toggle-slider,
+body #maincontent .checkmark,
+body #maincontent .selected-file-dot {
+	background: #fff !important;
+	background-image: none !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+}
+body #maincontent .announcement-content,
+body #maincontent .announcement-banner,
+body #maincontent .announcement-card,
+body #maincontent .oc-sub-note {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+}
+body #maincontent .darkMask,
+body #maincontent .config-upload-model-overlay {
+	background: rgba(0, 0, 0, 0.08) !important;
+}
+body #maincontent .select-option,
+body #maincontent .sub-convert-options,
+body #maincontent .form-group.sub-convert-options {
+	background: #fff !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+}
+/* ============================================================
+   最终收口：登录按钮、单选按钮段、插件标签页的黑底
+   ============================================================ */
+/* 登录/表单按钮：双类选择器提高优先级，压过 Argon/glass */
+input.cbi-button.cbi-button-apply, input.cbi-button.cbi-button-action,
+input.cbi-button.cbi-button-save, input.cbi-button.cbi-button-reset,
+.cbi-button.cbi-button-apply, .cbi-button.cbi-button-action, .cbi-button.cbi-button-save,
+html body input.cbi-button.cbi-button-apply, html body .login-container input.cbi-button {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+}
+/* 插件页单选/复选按钮（OpenClash 的分段选择等） */
+body #maincontent input[type="radio"], body #maincontent input[type="checkbox"],
+body #maincontent input[type="button"], body #maincontent input[type="submit"],
+body #maincontent select, body #maincontent .cbi-input-radio, body #maincontent .cbi-input-checkbox {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	box-shadow: none !important;
+}
+body #maincontent input[type="radio"]:checked, body #maincontent input[type="checkbox"]:checked {
+	background: #fff !important;
+	outline: 2px solid #000 !important;
+	outline-offset: -3px !important;
+}
+/* 插件标签页（含第三方页面）active 不再黑底 */
+body #maincontent ul.tabs > li, body #maincontent ul.tabs > li > a,
+body #maincontent .cbi-tabmenu > li, body #maincontent .cbi-tabmenu > li > a {
+	background: transparent !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid transparent !important;
+}
+body #maincontent ul.tabs > li.active, body #maincontent ul.tabs > li.current,
+body #maincontent ul.tabs > li.active > a, body #maincontent ul.tabs > li.current > a,
+body #maincontent ul.tabs > li > a.active,
+body #maincontent .cbi-tabmenu > li.current, body #maincontent .cbi-tabmenu > li.current > a {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	font-weight: 700 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] body #maincontent ul.tabs > li.active,
+html[data-argon-mode="dark"] body #maincontent ul.tabs > li.active > a {
+	background: #000 !important;
+	color: #fff !important;
+	border: 1px solid #fff !important;
+}
+/* ============================================================
+   登录页与插件页：从变量层根治黑底
+   ============================================================ */
+body.login, .login-page, .login-container, .login-form {
+	--primary: #fff !important;
+	--light-primary: #fff !important;
+	--light-on-primary: #000 !important;
+	--accent-text: #000 !important;
+	--text-on-accent: #000 !important;
+	--neutral-button-bg: #fff !important;
+	--surface-active: #fff !important;
+}
+body.login input.cbi-button, body.login input.cbi-button-apply,
+.login-container input.cbi-button, .login-form input.cbi-button,
+.login-page .login-form .form-login .cbi-button-apply {
+	background: #fff !important;
+	background-color: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+}
+/* 插件页（OpenClash 等）：容器内按钮变量改为白底黑字 */
+body #maincontent .oc, body #maincontent .oc * {
+	--primary: #fff !important;
+	--light-primary: #fff !important;
+	--accent-text: #000 !important;
+	--neutral-button-bg: #fff !important;
+}
+body #maincontent input[type="radio"], body #maincontent input[type="checkbox"] {
+	background-image: none !important;
+	background-color: #fff !important;
+	border: 1px solid #000 !important;
+}
+body #maincontent input[type="radio"]:checked, body #maincontent input[type="checkbox"]:checked {
+	background-color: #000 !important;
+	border: 1px solid #000 !important;
+	outline: 2px solid #fff !important;
+	outline-offset: -3px !important;
+}
+/* 单选/复选“选中态”不要黑底：改为内描边表示选中 */
+body #maincontent input[type="radio"]:checked, body #maincontent input[type="checkbox"]:checked {
+	background: #fff !important;
+	background-color: #fff !important;
+	background-image: none !important;
+	outline: 2px solid #000 !important;
+	outline-offset: -3px !important;
+}
+html[data-argon-mode="dark"] body #maincontent input[type="radio"]:checked,
+html[data-argon-mode="dark"] body #maincontent input[type="checkbox"]:checked {
+	outline-color: #fff !important;
+}
+/* OpenClash 分段按钮文字保持黑色 */
+body #maincontent .cbi-button-group label, body #maincontent .cbi-button-option,
+body #maincontent .cbi-button-group .cbi-button-option { color: #000 !important; }
+html[data-argon-mode="dark"] body #maincontent .cbi-button-group label,
+html[data-argon-mode="dark"] body #maincontent .cbi-button-option { color: #fff !important; }
