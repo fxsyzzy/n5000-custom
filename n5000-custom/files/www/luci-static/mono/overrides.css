@@ -626,3 +626,92 @@ html[data-argon-mode="dark"] #mainmenu a.active::after,
 html[data-argon-mode="dark"] .main-left a.active::after {
 	background: #fff !important;
 }
+/* ============================================================
+   全局去黑块：任何地方不再用纯黑填充，只保留 1px 黑边
+   ============================================================ */
+/* 表格表头：白底黑字 */
+.table th, table th, .cbi-section-table th {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	font-weight: 700 !important;
+}
+html[data-argon-mode="dark"] .table th, html[data-argon-mode="dark"] table th {
+	background: transparent !important;
+	color: #fff !important;
+	border-color: #fff !important;
+}
+/* 徽标 / 标签：白底描边 */
+.badge, .label, .ifacebox .badge, .cbi-section-table .label {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+}
+html[data-argon-mode="dark"] .badge, html[data-argon-mode="dark"] .label {
+	background: transparent !important;
+	color: #fff !important;
+	border-color: #fff !important;
+}
+/* 网卡框标题 */
+.ifacebox-head, .ifacebox-head b {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border-bottom: 1px solid #000 !important;
+	border-radius: 0 !important;
+}
+html[data-argon-mode="dark"] .ifacebox-head { background: transparent !important; color: #fff !important; border-color: #fff !important; }
+/* 进度条：描边 + 浅灰填充 */
+.progress, .progress-bar, .cbi-progressbar, .cbi-progressbar > div, .progress-bar > div {
+	background: #fff !important;
+	background-image: none !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+.cbi-progressbar > div, .progress > div, .progress-bar > div {
+	background: #c8c8c8 !important;
+	border: 0 !important;
+}
+html[data-argon-mode="dark"] .cbi-progressbar > div, html[data-argon-mode="dark"] .progress > div {
+	background: #555 !important;
+}
+/* 面板应用图标 / 进度条：白底黑边 */
+.np-tile, .np-app .np-tile {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+.np-bar { background: #fff !important; border: 1px solid #000 !important; border-radius: 0 !important; }
+.np-bar > i { background: #c8c8c8 !important; border-radius: 0 !important; }
+html[data-argon-mode="dark"] .np-tile { background: transparent !important; color: #fff !important; border-color: #fff !important; }
+html[data-argon-mode="dark"] .np-bar { background: #000 !important; border-color: #fff !important; }
+html[data-argon-mode="dark"] .np-bar > i { background: #555 !important; }
+/* 按钮悬停不再整块变黑，只用浅灰底 */
+.btn:hover, .cbi-button:hover, button:hover, input[type="button"]:hover, input[type="submit"]:hover,
+[class*="cbi-button"]:hover, .cbi-page-actions a:hover, .np-act:hover, .np-call:hover, .np-chip:hover {
+	background: #f2f2f2 !important;
+	color: #000 !important;
+	border-color: #000 !important;
+}
+html[data-argon-mode="dark"] .btn:hover, html[data-argon-mode="dark"] .cbi-button:hover,
+html[data-argon-mode="dark"] button:hover, html[data-argon-mode="dark"] .np-act:hover {
+	background: #1a1a1a !important;
+	color: #fff !important;
+	border-color: #fff !important;
+}
+/* 其它可能出现的黑底块 */
+.np-badge, .np-apps .np-badge, .cbi-tabmenu > li.current > a, .tabs > li.active > a {
+	background: #fff !important;
+	color: #000 !important;
+}
+html[data-argon-mode="dark"] .np-badge, html[data-argon-mode="dark"] .cbi-tabmenu > li.current > a {
+	background: transparent !important;
+	color: #fff !important;
+}
