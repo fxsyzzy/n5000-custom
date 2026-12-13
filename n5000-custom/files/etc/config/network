@@ -45,15 +45,6 @@ config interface 'wwan'
 	option metric '20'
 	option label '5G USB Modem'
 
-config interface 'docker'
-	option device 'docker0'
-	option proto 'none'
-	option auto '0'
-
-config device
-	option type 'bridge'
-	option name 'docker0'
-
 config interface 'guest'
 	option proto 'static'
 	option device 'br-guest'

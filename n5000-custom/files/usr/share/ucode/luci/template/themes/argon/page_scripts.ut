@@ -22,7 +22,6 @@
 		L.require('argon-graphs');
 </script>
 <script type="text/javascript" src="/luci-static/n5000/eyecare.js"></script>
-<script type="text/javascript" src="/luci-static/n5000/menuver.js"></script>
 {# 液态玻璃：空闲时预取常用页面，切换更快（每个会话只做一次） -#}
 <script type="text/javascript">
 (function () {
@@ -49,4 +48,5 @@
 		setTimeout(warm, 1500);
 })();
 </script>
+<script type="text/javascript" src="/luci-static/n5000/menuver.js"></script>
 {% endif %}

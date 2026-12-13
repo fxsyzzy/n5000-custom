@@ -94,6 +94,25 @@ jobs:
           cd openwrt
           make defconfig
 
+      - name: 网络关键项自检（防止刷入后断网）
+        run: |
+          set -e
+          test -f files/etc/config/network
+          test -f files/etc/config/wireless
+          test -f files/etc/config/firewall
+          grep -q "config interface 'wan'" files/etc/config/network
+          grep -q "eth1" files/etc/config/network
+          grep -q "eth0" files/etc/config/network
+          grep -q "br-lan" files/etc/config/network
+          grep -q 'CONFIG_PACKAGE_luci-app-passwall=y' openwrt/.config
+          grep -q 'CONFIG_PACKAGE_firewall4=y' openwrt/.config
+          grep -q 'CONFIG_PACKAGE_dnsmasq=y' openwrt/.config
+          grep -q 'CONFIG_PACKAGE_kmod-nft-tproxy=y' openwrt/.config
+          grep -q 'CONFIG_PACKAGE_kmod-nft-socket=y' openwrt/.config
+          test -f openwrt/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+          grep -q 'ucidef_set_interfaces_lan_wan "eth0" "eth1"' openwrt/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+          echo "网络关键项自检通过：LAN/WAN/防火墙/DNS/PassWall 均存在"
+
       - name: 注入自定义文件（Docker / Swap / 去标识）
         run: |
           mkdir -p openwrt/files

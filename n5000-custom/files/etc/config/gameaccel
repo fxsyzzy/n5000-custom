@@ -1,2 +1,9 @@
+
 config settings 'settings'
 	option mode 'speed'
+
+config device
+	option ip '192.168.88.211'
+	option name 'YUDI'
+	option enabled ''\''1'\'''
+

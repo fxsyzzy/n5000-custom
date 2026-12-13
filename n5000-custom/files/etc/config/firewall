@@ -124,26 +124,10 @@ config rule
 	option proto 'udp'
 	option target 'ACCEPT'
 
-config zone 'docker'
-	option input 'ACCEPT'
-	option output 'ACCEPT'
-	option forward 'ACCEPT'
-	option name 'docker'
-	list network 'docker'
-
 config include 'passwall'
 	option type 'script'
 	option path '/var/etc/passwall.include'
 	option reload '1'
-
-config redirect 'dns_hijack'
-	option name 'DNS hijack'
-	option src 'lan'
-	option proto 'tcp udp'
-	option src_dport '53'
-	option dest_ip '192.168.88.1'
-	option dest_port '53'
-	option target 'DNAT'
 
 config zone 'guest'
 	option name 'guest'
@@ -152,6 +136,7 @@ config zone 'guest'
 	option output 'ACCEPT'
 	option forward 'REJECT'
 	option masq '1'
+	option mtu_fix '1'
 
 config forwarding 'guest_wan'
 	option src 'guest'
@@ -184,4 +169,17 @@ config rule
 	option proto 'icmp'
 	option icmp_type 'echo-request'
 	option target 'ACCEPT'
+
+config redirect 'dns_hijack'
+	option name 'DNS hijack'
+	option src 'lan'
+	option proto 'tcp udp'
+	option src_dport '53'
+	option dest_ip '192.168.88.1'
+	option dest_port '53'
+	option target 'DNAT'
+
+config include 'openclash'
+	option type 'script'
+	option path '/var/etc/openclash.include'
 

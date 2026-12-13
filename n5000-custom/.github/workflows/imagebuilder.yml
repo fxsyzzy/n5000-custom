@@ -35,7 +35,7 @@ jobs:
         run: |
           cd ib
           make image PROFILE=nradio_n5000 FILES=files-n5000 \
-            PACKAGES="kmod-usb-net-cdc-ether luci luci-ssl luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn iw-full pciutils usbutils picocom"
+            PACKAGES="kmod-usb-net-cdc-ether luci luci-ssl luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn iw-full jq curl"
 
       - name: Collect artifacts
         run: |

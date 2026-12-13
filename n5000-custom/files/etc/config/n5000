@@ -6,8 +6,14 @@ config backup 'backup'
 	option enabled '1'
 
 config mode 'mode'
-	option current 'entertainment'
+	option current 'high'
 
 config privacy 'privacy'
 	option enabled '0'
+
+config features 'features'
+	option favorites '0'
+	option gameaccel '0'
+	option safebrowse '0'
+	option speedtest '0'
 
