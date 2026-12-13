@@ -1,0 +1,15 @@
+{
+	"admin/n5000/favorites": {
+		"title": "收藏夹",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "n5000/favorites"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-n5000-panel"
+			]
+		}
+	}
+}

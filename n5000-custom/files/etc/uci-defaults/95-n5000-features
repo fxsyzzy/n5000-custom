@@ -1,0 +1,9 @@
+#!/bin/sh
+# 可选功能默认关闭：需要时在 N5000 → 功能管理 中开启
+uci -q get n5000.features >/dev/null 2>&1 || uci -q set n5000.features=features 2>/dev/null
+for f in favorites gameaccel safebrowse speedtest; do
+	[ -n "$(uci -q get "n5000.features.$f")" ] || uci -q set "n5000.features.$f=0"
+done
+uci -q commit n5000
+/usr/sbin/n5000-features apply >/dev/null 2>&1
+exit 0

@@ -1,0 +1,76 @@
+#!/bin/sh
+# N5000 功能开关：可选模块按需启用（菜单 + 关联服务）
+# 用法: n5000-features list|apply|set <name> <0|1>|get <name>
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+TPL=/usr/share/n5000/menu.d
+DEST=/usr/share/luci/menu.d
+FEATURES="favorites gameaccel safebrowse speedtest"
+
+label() {
+	case "$1" in
+		favorites) echo "收藏夹" ;;
+		gameaccel) echo "游戏加速" ;;
+		safebrowse) echo "安全浏览" ;;
+		speedtest) echo "测速" ;;
+		*) echo "$1" ;;
+	esac
+}
+desc() {
+	case "$1" in
+		favorites) echo "常用网站/服务快捷入口" ;;
+		gameaccel) echo "游戏流量优先加速" ;;
+		safebrowse) echo "广告/跟踪域名拦截" ;;
+		speedtest) echo "路由侧测速" ;;
+		*) echo "" ;;
+	esac
+}
+
+is_on() { [ "$(uci -q get "n5000.features.$1")" = "1" ]; }
+
+apply() {
+	for f in $FEATURES; do
+		if is_on "$f"; then
+			[ -f "$TPL/luci-app-n5000-$f.json" ] && cp -f "$TPL/luci-app-n5000-$f.json" "$DEST/"
+		else
+			rm -f "$DEST/luci-app-n5000-$f.json"
+		fi
+	done
+	# 关闭安全浏览时同步清掉拦截（避免继续占内存/DNS 开销）
+	if ! is_on safebrowse; then
+		/usr/sbin/n5000-safebrowse off >/dev/null 2>&1
+	fi
+	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache
+}
+
+list_json() {
+	printf '{"code":0,"features":['
+	first=1
+	for f in $FEATURES; do
+		en=0
+		is_on "$f" && en=1
+		[ "$first" = 1 ] || printf ','
+		first=0
+		printf '{"name":"%s","label":"%s","desc":"%s","enabled":%s}' "$f" "$(label "$f")" "$(desc "$f")" "$en"
+	done
+	printf ']}'
+}
+
+case "${1:-list}" in
+	list) list_json; echo ;;
+	get) is_on "$2" && echo 1 || echo 0 ;;
+	set)
+		f="$2"
+		v="$3"
+		case " $FEATURES " in *" $f "*) ;; *) echo '{"code":-1,"error":"未知功能"}'; exit 0 ;; esac
+		[ "$v" = "1" ] || v=0
+		uci -q get n5000.features >/dev/null 2>&1 || uci -q set n5000.features=features 2>/dev/null
+		uci -q set "n5000.features.$f=$v"
+		uci -q commit n5000
+		apply
+		echo '{"code":0}'
+		;;
+	apply) apply; echo '{"code":0}' ;;
+	*) echo '{"code":-1,"error":"用法: n5000-features list|apply|set <name> <0|1>"}' ;;
+esac

@@ -171,13 +171,16 @@ return view.extend({
 		return Promise.all([
 			api.fetch('/cgi-bin/rstatus?t=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
 			api.fetch('/cgi-bin/appfilter?action=state', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
-			api.fetch('/cgi-bin/traffic?action=summary', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; })
+			api.fetch('/cgi-bin/traffic?action=summary', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
+			api.fetch('/cgi-bin/features?action=list', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; })
 		]);
 	},
 
 	renderInner: function(data) {
 		var self = this;
 		var d = data[0] || {}, af = data[1] || {}, tr = data[2] || {};
+		var featMap = {};
+		((data[3] && data[3].features) || []).forEach(function(x) { featMap[x.name] = !!x.enabled; });
 		var samples = [], ratePrev = null;
 
 		function url(p) { return (typeof L !== 'undefined' && L.url) ? L.url(p) : '/cgi-bin/luci/' + p; }
@@ -285,6 +288,14 @@ return view.extend({
 				}
 			}, [E('span', { 'class': 'i' }, ['⏻']), E('span', {}, ['关机'])])
 		]);
+
+		// 按功能开关隐藏对应快捷入口
+		['appfilter', 'favorites', 'dashboard', 'gameaccel', 'speedtest'].forEach(function(f) {
+			if (featMap[f] === false) {
+				var a = actions.querySelector('a[href="' + url('admin/n5000/' + f) + '"]');
+				if (a && a.parentNode) a.parentNode.removeChild(a);
+			}
+		});
 
 		var moreItems = [
 			['系统版本', 'np-mi-dist', 'np-mi-dist-s'],

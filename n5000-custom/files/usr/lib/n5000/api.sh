@@ -26,7 +26,7 @@ case "$_len" in ''|*[!0-9]*) api_error '400 Bad Request' '无效请求长度' ;;
 _endpoint=${SCRIPT_NAME##*/}
 _action=$(printf '%s' "${QUERY_STRING:-}" | tr '&' '\n' | sed -n 's/^action=//p' | head -n1)
 case "$_endpoint:$_action" in
- rstatus:*|rate:*|traffic:summary|traffic:|appfilter:state|appfilter:cats|favorites:list|gameaccel:status|gameaccel:|mode:status|mode:|ops:status|ops:|safebrowse:status|safebrowse:|speedtest:status|speedtest:|n5000-clients:list|n5000-clients:) ;;
+ rstatus:*|rate:*|traffic:summary|traffic:|appfilter:state|appfilter:cats|favorites:list|gameaccel:status|gameaccel:|mode:status|mode:|ops:status|ops:|safebrowse:status|safebrowse:|speedtest:status|speedtest:|n5000-clients:list|n5000-clients:|features:list|features:status|features:) ;;
  *) [ "$REQUEST_METHOD" = POST ] || api_error '405 Method Not Allowed' '修改操作必须使用 POST' ;;
 esac
 

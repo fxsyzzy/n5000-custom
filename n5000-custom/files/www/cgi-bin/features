@@ -1,0 +1,30 @@
+#!/bin/sh
+# 功能开关 CGI：GET ?action=list   POST {"name":"favorites","enabled":true}
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+. /usr/lib/n5000/api.sh
+
+send_json() { printf 'Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\n\r\n'; }
+
+case "$_action" in
+	list|status|"")
+		send_json
+		/usr/sbin/n5000-features list
+		;;
+	set)
+		_b=$(head -c "${CONTENT_LENGTH:-0}" 2>/dev/null)
+		_name=$(printf '%s' "$_b" | jq -r '.name // empty' 2>/dev/null)
+		_en=$(printf '%s' "$_b" | jq -r 'if .enabled then "1" else "0" end' 2>/dev/null)
+		if [ -z "$_name" ]; then
+			send_json
+			jq -n '{code:-1,error:"缺少功能名"}'
+			exit 0
+		fi
+		send_json
+		/usr/sbin/n5000-features set "$_name" "$_en"
+		;;
+	*)
+		send_json
+		jq -n '{code:-1,error:"未知操作"}'
+		;;
+esac
