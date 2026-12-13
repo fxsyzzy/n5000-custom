@@ -1,0 +1,10 @@
+#!/bin/sh
+# 默认浅色界面（Mono / Argon 都以浅色为主），用户仍可在 暗夜模式 中切换
+if [ -f /etc/config/argon ]; then
+	cur=$(uci -q get argon.@global[0].mode)
+	if [ -z "$cur" ] || [ "$cur" = "auto" ] || [ "$cur" = "normal" ]; then
+		uci -q set argon.@global[0].mode='light'
+		uci -q commit argon
+	fi
+fi
+exit 0

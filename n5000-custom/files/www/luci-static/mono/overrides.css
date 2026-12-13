@@ -447,3 +447,93 @@ html[data-argon-mode="dark"] [class*="cbi-button"]:hover, html[data-argon-mode="
 	box-shadow: none !important;
 	padding: 2px 10px !important;
 }
+/* ---------- N5000 自定义页面（面板等）黑白化 ---------- */
+.np-panel, .np-card, .np-hero, .np-stat, .np-actions, .np-more,
+.np-mini-cal, .np-left-grid .np-card, .np-main .np-panel, .np-side .np-panel {
+	background: #fff !important;
+	background-image: none !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	backdrop-filter: none !important;
+	color: #000 !important;
+}
+.np-badge, .np-chip, .np-act, .np-call, .np-tool, .np-hero-head span {
+	background: #fff !important;
+	background-image: none !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	color: #000 !important;
+}
+.np-act:hover, .np-call:hover, .np-tool:hover { background: #000 !important; color: #fff !important; }
+.np-bar { background: #eee !important; border-radius: 0 !important; }
+.np-bar i { background: #000 !important; border-radius: 0 !important; }
+.np-mini-cal, .np-mini-cal *, .np-cal, .np-cal * { border-radius: 0 !important; }
+.np-name, .np-brand, .np-hero-stats, .np-stats, .np-sub, .np-tile, .np-signal, .np-rates, .np-rate {
+	color: #000 !important;
+	background-image: none !important;
+}
+.np-app, .np-apps .np-app { background: #fff !important; border: 1px solid #000 !important; border-radius: 0 !important; }
+.np-apps-wide { background: #fff !important; }
+.np-spark { color: #000 !important; }
+
+/* 深色模式下的自定义页面 */
+html[data-argon-mode="dark"] .np-panel,
+html[data-argon-mode="dark"] .np-card,
+html[data-argon-mode="dark"] .np-hero,
+html[data-argon-mode="dark"] .np-stat,
+html[data-argon-mode="dark"] .np-actions,
+html[data-argon-mode="dark"] .np-more,
+html[data-argon-mode="dark"] .np-mini-cal {
+	background: #000 !important;
+	border: 1px solid #fff !important;
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] .np-badge,
+html[data-argon-mode="dark"] .np-chip,
+html[data-argon-mode="dark"] .np-act,
+html[data-argon-mode="dark"] .np-call {
+	background: #000 !important;
+	border: 1px solid #fff !important;
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] .np-name,
+html[data-argon-mode="dark"] .np-brand,
+html[data-argon-mode="dark"] .np-hero-stats,
+html[data-argon-mode="dark"] .np-stats,
+html[data-argon-mode="dark"] .np-sub,
+html[data-argon-mode="dark"] .np-signal,
+html[data-argon-mode="dark"] .np-rates { color: #fff !important; }
+html[data-argon-mode="dark"] .np-app { background: #000 !important; border-color: #fff !important; }
+html[data-argon-mode="dark"] .np-bar { background: #222 !important; }
+html[data-argon-mode="dark"] .np-bar i { background: #fff !important; }
+html[data-argon-mode="dark"] .np-spark { color: #fff !important; }
+
+/* 页面标题、侧栏分隔线 */
+.page-title, h2.page-title, .main h2, .cbi-title { color: #000 !important; }
+.main-left { border-right: 1px solid #000 !important; }
+html[data-argon-mode="dark"] .page-title, html[data-argon-mode="dark"] h2.page-title, html[data-argon-mode="dark"] .main h2 { color: #fff !important; }
+html[data-argon-mode="dark"] .main-left { border-right: 1px solid #fff !important; }
+/* ---------- 面板容器与文字：彻底去掉蓝色渐变与浅色字 ---------- */
+.np, .np-main, .np-top, .np-bottom, .np-left-grid, .np-side, .np-hero-head, .np-chips,
+.np-hero-stats, .np-stats, .np-tile, .np-apps, .np-app, .np-badge, .np-chip {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border-color: #000 !important;
+}
+.np-chip b, .np-chip .k, .np-chip .ico, .np-chip span, .np-chip button { color: #000 !important; }
+.np-chip .dot { background: #000 !important; box-shadow: none !important; }
+.np-warn, .np-bad, .np-ok, .np-chip-temp { color: #000 !important; }
+html[data-argon-mode="dark"] .np, html[data-argon-mode="dark"] .np-main, html[data-argon-mode="dark"] .np-top,
+html[data-argon-mode="dark"] .np-chips, html[data-argon-mode="dark"] .np-hero-stats, html[data-argon-mode="dark"] .np-stats {
+	background: #000 !important;
+	background-image: none !important;
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] .np-chip b, html[data-argon-mode="dark"] .np-chip .k, html[data-argon-mode="dark"] .np-chip span { color: #fff !important; }
+html[data-argon-mode="dark"] .np-chip .dot { background: #fff !important; }
+html[data-argon-mode="dark"] .np-warn, html[data-argon-mode="dark"] .np-bad, html[data-argon-mode="dark"] .np-ok { color: #fff !important; }
+/* 图标/表情统一灰度，避免彩色点缀破坏黑白观感 */
+.np-act .i, .np-chip .ico, .np-app .ico, .np-logo, .np-art, .main-left .menu-icon { filter: grayscale(1) !important; }
