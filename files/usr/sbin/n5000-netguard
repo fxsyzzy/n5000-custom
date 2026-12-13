@@ -1,0 +1,51 @@
+#!/bin/sh
+# N5000 网络守护：保证 PassWall / dnscrypt / dnsmasq 依赖链正常（开机与运行期自愈）
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+LOG=/tmp/log/n5000-netguard.log
+mkdir -p /tmp/log
+
+log() { echo "$(date '+%F %T') netguard: $*" >> "$LOG"; [ -f "$LOG" ] && tail -n 200 "$LOG" > "$LOG.tmp" && mv -f "$LOG.tmp" "$LOG"; }
+
+# 1) WAN 没起来就等（最多 90 秒），避免开机抢跑
+i=0
+while [ $i -lt 30 ]; do
+	ip route | grep -q '^default via' && break
+	sleep 3; i=$((i+1))
+done
+
+# 2) PassWall 核心进程
+if ! pidof xray >/dev/null 2>&1 || ! pidof sing-box >/dev/null 2>&1 || ! pidof chinadns-ng >/dev/null 2>&1; then
+	log "passwall 组件缺失，重启 passwall"
+	/etc/init.d/passwall restart >/dev/null 2>&1
+	sleep 12
+fi
+
+# 3) dnscrypt（依赖 passwall 的 socks 1070）
+if ! pidof dnscrypt-proxy >/dev/null 2>&1; then
+	log "dnscrypt 未运行，重启"
+	/etc/init.d/dnscrypt-proxy restart >/dev/null 2>&1
+	sleep 6
+fi
+
+# 4) dnsmasq 上游检查
+srv=$(uci -q get dhcp.@dnsmasq[0].server 2>/dev/null)
+case "$srv" in
+	*127.0.0.1#5353*) ;;
+	*)
+		log "修正 dnsmasq 上游为 dnscrypt(5353)"
+		uci set dhcp.@dnsmasq[0].noresolv='1'
+		uci delete dhcp.@dnsmasq[0].server 2>/dev/null
+		uci add_list dhcp.@dnsmasq[0].server='127.0.0.1#5353'
+		uci add_list dhcp.@dnsmasq[0].server='223.5.5.5'
+		uci commit dhcp
+		/etc/init.d/dnsmasq restart >/dev/null 2>&1
+		;;
+esac
+
+# 5) DNS 实测（解析失败则重启 dnsmasq）
+if ! nslookup www.baidu.com 127.0.0.1 >/dev/null 2>&1; then
+	log "DNS 解析失败，重启 dnsmasq"
+	/etc/init.d/dnsmasq restart >/dev/null 2>&1
+fi
+exit 0

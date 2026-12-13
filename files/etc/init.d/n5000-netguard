@@ -1,0 +1,12 @@
+#!/bin/sh /etc/rc.common
+# 开机后异步执行一次网络守护，避免 passwall→dnscrypt→dnsmasq 启动竞态
+START=99
+STOP=10
+
+start() {
+	( sleep 15; /usr/sbin/n5000-netguard ) >/dev/null 2>&1 &
+}
+
+stop() {
+	:
+}
