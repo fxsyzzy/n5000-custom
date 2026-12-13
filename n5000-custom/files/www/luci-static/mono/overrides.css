@@ -537,3 +537,92 @@ html[data-argon-mode="dark"] .np-chip .dot { background: #fff !important; }
 html[data-argon-mode="dark"] .np-warn, html[data-argon-mode="dark"] .np-bad, html[data-argon-mode="dark"] .np-ok { color: #fff !important; }
 /* 图标/表情统一灰度，避免彩色点缀破坏黑白观感 */
 .np-act .i, .np-chip .ico, .np-app .ico, .np-logo, .np-art, .main-left .menu-icon { filter: grayscale(1) !important; }
+/* ============================================================
+   侧边栏选中态（最终覆盖）：不填纯黑，细黑框 + 加粗轻微强调
+   ============================================================ */
+#mainmenu a, .main-left a {
+	background: transparent !important;
+	background-image: none !important;
+	border: 1px solid transparent !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+#mainmenu a:hover, .main-left a:hover {
+	background: #f5f5f5 !important;
+	border-color: #000 !important;
+	color: #000 !important;
+	text-decoration: none !important;
+}
+#mainmenu li.active > a, #mainmenu li.active > a:hover,
+#mainmenu a.active, #mainmenu a.active:hover,
+#mainmenu a.food.active, #mainmenu a.food.active:hover,
+.main-left li.active > a, .main-left a.active,
+.main-left .menu.active {
+	background: transparent !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	font-weight: 700 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] #mainmenu a, html[data-argon-mode="dark"] .main-left a { color: #fff !important; border-color: transparent !important; }
+html[data-argon-mode="dark"] #mainmenu a:hover, html[data-argon-mode="dark"] .main-left a:hover {
+	background: #141414 !important;
+	border-color: #fff !important;
+	color: #fff !important;
+}
+html[data-argon-mode="dark"] #mainmenu li.active > a, html[data-argon-mode="dark"] #mainmenu li.active > a:hover,
+html[data-argon-mode="dark"] #mainmenu a.active, html[data-argon-mode="dark"] #mainmenu a.food.active,
+html[data-argon-mode="dark"] .main-left li.active > a, html[data-argon-mode="dark"] .main-left a.active {
+	background: transparent !important;
+	color: #fff !important;
+	border: 1px solid #fff !important;
+	font-weight: 700 !important;
+}
+/* 选中项底部指示条：跟随黑白 */
+#mainmenu a::after, #mainmenu a.active::after, #mainmenu a.food.active::after,
+#mainmenu li.active > a::after, .main-left a.active::after, .main-left li.active > a::after {
+	background: #000 !important;
+	background-color: #000 !important;
+	border-color: #000 !important;
+	box-shadow: none !important;
+}
+html[data-argon-mode="dark"] #mainmenu a.active::after,
+html[data-argon-mode="dark"] #mainmenu li.active > a::after,
+html[data-argon-mode="dark"] .main-left a.active::after {
+	background: #fff !important;
+	background-color: #fff !important;
+	border-color: #fff !important;
+}
+/* 覆盖 glass.css 里带 !important 的彩色变量（链接/选中强调色） */
+:root {
+	--link-color: #000 !important;
+	--lg-accent: #000 !important;
+	--lg-active-text: #000 !important;
+	--lg-active-bg: #fff !important;
+	--text-color: #111 !important;
+	--text-strong: #000 !important;
+	--help-text: #555 !important;
+	--placeholder-color: #888 !important;
+}
+html[data-argon-mode="dark"] {
+	--link-color: #fff !important;
+	--lg-accent: #fff !important;
+	--lg-active-text: #fff !important;
+	--lg-active-bg: #000 !important;
+	--text-color: #eee !important;
+	--text-strong: #fff !important;
+	--help-text: #aaa !important;
+	--placeholder-color: #777 !important;
+}
+/* 强调线统一走黑白 */
+#mainmenu li.active > a::after, #mainmenu a.active::after,
+.main-left li.active > a::after, .main-left a.active::after {
+	background: #000 !important;
+}
+html[data-argon-mode="dark"] #mainmenu li.active > a::after,
+html[data-argon-mode="dark"] #mainmenu a.active::after,
+html[data-argon-mode="dark"] .main-left a.active::after {
+	background: #fff !important;
+}
