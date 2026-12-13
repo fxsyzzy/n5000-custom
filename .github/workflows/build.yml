@@ -91,6 +91,8 @@ jobs:
       - name: 应用定制配置
         run: |
           cp configs/n5000-custom.config openwrt/.config
+          # 防止 CRLF 导致 kconfig 忽略关键选项（例如 dnsmasq=y 变 m）
+          sed -i 's/\r$//' openwrt/.config
           cd openwrt
           make defconfig
 
