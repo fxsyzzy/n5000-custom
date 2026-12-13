@@ -124,11 +124,6 @@ config rule
 	option proto 'udp'
 	option target 'ACCEPT'
 
-config include 'passwall'
-	option type 'script'
-	option path '/var/etc/passwall.include'
-	option reload '1'
-
 config zone 'guest'
 	option name 'guest'
 	option network 'guest'
@@ -170,6 +165,10 @@ config rule
 	option icmp_type 'echo-request'
 	option target 'ACCEPT'
 
+config include 'openclash'
+	option type 'script'
+	option path '/var/etc/openclash.include'
+
 config redirect 'dns_hijack'
 	option name 'DNS hijack'
 	option src 'lan'
@@ -179,7 +178,8 @@ config redirect 'dns_hijack'
 	option dest_port '53'
 	option target 'DNAT'
 
-config include 'openclash'
+config include 'passwall'
 	option type 'script'
-	option path '/var/etc/openclash.include'
+	option path '/var/etc/passwall.include'
+	option reload '1'
 

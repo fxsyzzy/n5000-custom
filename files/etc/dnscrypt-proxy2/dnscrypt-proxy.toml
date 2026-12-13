@@ -1,5 +1,6 @@
+proxy = 'socks5://127.0.0.1:1070'
 listen_addresses = ['127.0.0.1:5353']
-server_names = ['dnspod', 'alidns-doh']
+server_names = ['cloudflare']
 ipv4_servers = true
 ipv6_servers = false
 doh_servers = true
