@@ -1,9 +1,10 @@
 #!/bin/sh
-# N5000 网络守护：保证 PassWall / dnscrypt / dnsmasq 依赖链正常（开机与运行期自愈）
+# N5000 网络守护：保证 PassWall / dnscrypt / 独立 chinadns / dnsmasq 依赖链正常
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 LOG=/tmp/log/n5000-netguard.log
-mkdir -p /tmp/log
+SPLIT_CONF=/etc/n5000/chinadns-ng.conf
+mkdir -p /tmp/log /etc/n5000
 
 log() { echo "$(date '+%F %T') netguard: $*" >> "$LOG"; [ -f "$LOG" ] && tail -n 200 "$LOG" > "$LOG.tmp" && mv -f "$LOG.tmp" "$LOG"; }
 
@@ -28,24 +29,39 @@ if ! pidof dnscrypt-proxy >/dev/null 2>&1; then
 	sleep 6
 fi
 
-# 4) dnsmasq 上游检查
+# 4) 独立 chinadns（国内域名走 223.5.5.5，国外走 dnscrypt）
+if [ ! -s /etc/n5000/chnlist.txt ] && [ -s /etc/n5000/chnlist.txt.gz ]; then
+	gunzip -c /etc/n5000/chnlist.txt.gz > /etc/n5000/chnlist.txt 2>/dev/null
+fi
+if ! pgrep -f "chinadns-ng -C $SPLIT_CONF" >/dev/null 2>&1; then
+	log "独立 chinadns 未运行，启动"
+	nohup /usr/bin/chinadns-ng -C "$SPLIT_CONF" >/tmp/log/n5000-chinadns.log 2>&1 &
+	sleep 4
+fi
+
+# 5) dnsmasq 上游强制指向独立 chinadns(15356)
 srv=$(uci -q get dhcp.@dnsmasq[0].server 2>/dev/null)
 case "$srv" in
-	*127.0.0.1#5353*) ;;
+	*127.0.0.1#15356*) ;;
 	*)
-		log "修正 dnsmasq 上游为 dnscrypt(5353)"
+		log "修正 dnsmasq 上游为 chinadns(15356)"
 		uci set dhcp.@dnsmasq[0].noresolv='1'
 		uci delete dhcp.@dnsmasq[0].server 2>/dev/null
-		uci add_list dhcp.@dnsmasq[0].server='127.0.0.1#5353'
-		uci add_list dhcp.@dnsmasq[0].server='223.5.5.5'
+		uci add_list dhcp.@dnsmasq[0].server='127.0.0.1#15356'
 		uci commit dhcp
 		/etc/init.d/dnsmasq restart >/dev/null 2>&1
 		;;
 esac
 
-# 5) DNS 实测（解析失败则重启 dnsmasq）
-if ! nslookup www.baidu.com 127.0.0.1 >/dev/null 2>&1; then
-	log "DNS 解析失败，重启 dnsmasq"
+# 6) DNS 实测（国内域名，连续失败才重启 dnsmasq，避免启动竞态误判）
+ok=0
+i=0
+while [ $i -lt 3 ]; do
+	if nslookup www.baidu.com 127.0.0.1 >/dev/null 2>&1; then ok=1; break; fi
+	sleep 2; i=$((i+1))
+done
+if [ "$ok" != 1 ]; then
+	log "DNS 连续解析失败，重启 dnsmasq"
 	/etc/init.d/dnsmasq restart >/dev/null 2>&1
 fi
 exit 0

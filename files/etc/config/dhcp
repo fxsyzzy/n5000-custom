@@ -26,7 +26,7 @@ config dnsmasq
 	option logqueries '1'
 	option logfacility '/var/log/dnsmasq.log'
 	list addnmount '/tmp/etc/passwall/acl/default/dnsmasq.d'
-	list server '127.0.0.1#5353'
+	list server '127.0.0.1#15356'
 
 config dhcp 'lan'
 	option interface 'lan'

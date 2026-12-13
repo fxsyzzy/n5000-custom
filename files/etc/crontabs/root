@@ -10,5 +10,4 @@
 */30 * * * * find /tmp -maxdepth 1 -type f \( -name 'n5000-frame-*' -o -name 'n5000-input-*' \) -mmin +120 -exec rm -f {} \;
 30 4 * * * /usr/sbin/n5000-config-snapshot >/dev/null 2>&1 # 每日配置快照
 */10 * * * * /usr/sbin/n5000-blockapply >/dev/null 2>&1 # 重新应用 WiFi 拉黑
-*/5 * * * * /usr/sbin/n5000-dnscheck >/dev/null 2>&1 # DNS 自愈
 * * * * * /usr/sbin/n5000-netguard >/dev/null 2>&1

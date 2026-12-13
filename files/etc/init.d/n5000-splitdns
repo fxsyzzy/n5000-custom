@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+START=99
+STOP=10
+CONF=/etc/n5000/chinadns-ng.conf
+start() {
+	( sleep 25
+	  if ! pgrep -f "chinadns-ng -C $CONF" >/dev/null 2>&1; then
+	  	nohup /usr/bin/chinadns-ng -C "$CONF" >/tmp/log/n5000-chinadns.log 2>&1 &
+	  fi
+	) >/dev/null 2>&1 &
+}
+stop() {
+	pkill -f "chinadns-ng -C $CONF" 2>/dev/null
+	return 0
+}
