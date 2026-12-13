@@ -924,3 +924,87 @@ body #maincontent .cbi-button-group label, body #maincontent .cbi-button-option,
 body #maincontent .cbi-button-group .cbi-button-option { color: #000 !important; }
 html[data-argon-mode="dark"] body #maincontent .cbi-button-group label,
 html[data-argon-mode="dark"] body #maincontent .cbi-button-option { color: #fff !important; }
+/* ============================================================
+   分段单选（OpenClash 运行模式/代理模式/区域绕过等）：
+   隐藏 radio 黑块，改为白底黑框 + 选中加粗内框，文字始终可见
+   ============================================================ */
+body #maincontent .cbi-button-group input[type="radio"],
+body #maincontent .cbi-button-group input[type="checkbox"],
+body #maincontent .cbi-button-option input[type="radio"],
+body #maincontent .cbi-button-option input[type="checkbox"] {
+	position: absolute !important;
+	opacity: 0 !important;
+	width: 0 !important;
+	height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	background: transparent !important;
+	background-image: none !important;
+	appearance: none !important;
+	-webkit-appearance: none !important;
+}
+body #maincontent .cbi-button-group label,
+body #maincontent .cbi-button-option {
+	background: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+body #maincontent .cbi-button-group label:has(input:checked),
+body #maincontent .cbi-button-option:has(input:checked) {
+	background: #fff !important;
+	color: #000 !important;
+	box-shadow: inset 0 0 0 2px #000 !important;
+	font-weight: 700 !important;
+}
+html[data-argon-mode="dark"] body #maincontent .cbi-button-group label,
+html[data-argon-mode="dark"] body #maincontent .cbi-button-option {
+	background: #000 !important;
+	color: #fff !important;
+	border-color: #fff !important;
+}
+html[data-argon-mode="dark"] body #maincontent .cbi-button-group label:has(input:checked),
+html[data-argon-mode="dark"] body #maincontent .cbi-button-option:has(input:checked) {
+	box-shadow: inset 0 0 0 2px #fff !important;
+}
+/* 清除 OpenClash 单选按钮的黑色伪元素/子元素块 */
+body #maincontent .cbi-button-option::before,
+body #maincontent .cbi-button-option::after,
+body #maincontent .cbi-button-group label::before,
+body #maincontent .cbi-button-group label::after {
+	content: none !important;
+	display: none !important;
+	background: transparent !important;
+	background-color: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+body #maincontent .cbi-button-option > *,
+body #maincontent .cbi-button-group label > * {
+	background: transparent !important;
+	background-color: transparent !important;
+	background-image: none !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	color: inherit !important;
+}
+/* 插件页提示条内部小标签/开关：统一白底黑边 */
+body #maincontent .announcement-card *,
+body #maincontent .announcement-banner *,
+body #maincontent .announcement-content * {
+	background: #fff !important;
+	background-color: #fff !important;
+	background-image: none !important;
+	color: #000 !important;
+	border-color: #000 !important;
+}
+body #maincontent [class*="toggle"], body #maincontent [class*="switch"],
+body #maincontent .slider, body #maincontent .plugin-toggle-slider {
+	background: #fff !important;
+	background-image: none !important;
+	border: 1px solid #000 !important;
+	border-radius: 0 !important;
+}
