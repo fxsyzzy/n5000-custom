@@ -96,23 +96,39 @@ jobs:
 
       - name: 网络关键项自检（防止刷入后断网）
         run: |
-          set -e
-          test -f files/etc/config/network
-          test -f files/etc/config/wireless
-          test -f files/etc/config/firewall
-          grep -q "config interface 'wan'" files/etc/config/network
-          grep -q "eth1" files/etc/config/network
-          grep -q "eth0" files/etc/config/network
-          grep -q "br-lan" files/etc/config/network
-          grep -q 'CONFIG_PACKAGE_luci-app-passwall=y' openwrt/.config
-          grep -q 'CONFIG_PACKAGE_firewall4=y' openwrt/.config
-          grep -q 'CONFIG_PACKAGE_dnsmasq=y' openwrt/.config
-          grep -q 'CONFIG_PACKAGE_kmod-nft-tproxy=y' openwrt/.config
-          grep -q 'CONFIG_PACKAGE_kmod-nft-socket=y' openwrt/.config
-          test -f openwrt/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
-          grep -q 'ucidef_set_interfaces_lan_wan "eth0" "eth1"' openwrt/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
-          echo "网络关键项自检通过：LAN/WAN/防火墙/DNS/PassWall 均存在"
-
+          fail=0
+          check(){ if eval "$1" >/dev/null 2>&1; then echo "PASS: $2"; else echo "FAIL: $2"; fail=1; fi; }
+          check "test -f files/etc/config/network" "network 配置存在"
+          check "test -f files/etc/config/wireless" "wireless 配置存在"
+          check "test -f files/etc/config/firewall" "firewall 配置存在"
+          check "grep -q \"config interface 'wan'\" files/etc/config/network" "WAN 接口定义"
+          check "grep -q eth1 files/etc/config/network" "WAN 设备 eth1"
+          check "grep -q eth0 files/etc/config/network" "LAN 设备 eth0"
+          check "grep -q br-lan files/etc/config/network" "LAN 桥 br-lan"
+          check "grep -q 'ucidef_set_interfaces_lan_wan \"eth0\" \"eth1\"' openwrt/target/linux/mediatek/filogic/base-files/etc/board.d/02_network" "board 02_network"
+          echo "--- 当前 .config 关键行 ---"
+          grep -E '^CONFIG_PACKAGE_(luci-app-passwall|firewall4|dnsmasq|kmod-nft-tproxy|kmod-nft-socket)=' openwrt/.config || true
+          for sym in luci-app-passwall firewall4 dnsmasq kmod-nft-tproxy kmod-nft-socket; do
+            if grep -q "^CONFIG_PACKAGE_$sym=y" openwrt/.config; then
+              echo "PASS: 包 $sym"
+            else
+              echo "WARN: 包 $sym 未选中，尝试补选"
+              echo "CONFIG_PACKAGE_$sym=y" >> openwrt/.config
+              ( cd openwrt && make defconfig >/dev/null 2>&1 )
+              if grep -q "^CONFIG_PACKAGE_$sym=y" openwrt/.config; then
+                echo "PASS: 包 $sym 已补选"
+              else
+                echo "FAIL: 包 $sym 无法选中（feed/名称可能变化）"
+                fail=1
+              fi
+            fi
+          done
+          if [ "$fail" = 0 ]; then
+            echo "网络关键项自检通过：LAN/WAN/防火墙/DNS/PassWall 均存在"
+          else
+            echo "网络关键项自检失败，终止编译以免刷入断网固件"
+            exit 1
+          fi
       - name: 注入自定义文件（Docker / Swap / 去标识）
         run: |
           mkdir -p openwrt/files
