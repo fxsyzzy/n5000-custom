@@ -63,7 +63,9 @@
 		blur_radius_dark = blur_radius;
 		blur_opacity_dark = blur_opacity;
 	}
-	const bar_color = mode == 'dark' ? dark_primary : primary;
+	mode = 'light';
+	primary = '#101010';
+	const bar_color = '#ffffff';
 
 -%}
 <!DOCTYPE html>
@@ -131,4 +133,5 @@
 	{# LuCI derives the cache version for all dynamically required modules from this URL. -#}
 	<script src="{{ resource }}/luci.js?v={{ version.luciversion }}-argon-{{ readfile('/www' + media + '/js-version', 16) }}"></script>
 	{% endif %}
+	<link rel="stylesheet" href="{{ media }}/overrides.css?v=rust1">
 </head>

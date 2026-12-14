@@ -4,7 +4,7 @@ START=99
 STOP=10
 
 start() {
-	( sleep 65; /usr/sbin/n5000-netguard ) >/dev/null 2>&1 &
+	( sleep 65; /usr/sbin/n5000-netguard --recover ) >/dev/null 2>&1 &
 }
 
 stop() {

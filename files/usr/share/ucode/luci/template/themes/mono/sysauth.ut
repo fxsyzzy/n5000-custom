@@ -43,13 +43,12 @@
 
 %}
 <!-- Login Page Start -->
-<div class="login-page" data-login-style="{{ login_style }}">
-	{% include('themes/' + theme + '/login_background', { cfg: cfg }) %}
+<div class="login-page" data-login-style="centered">
 	<!-- Login Container Start -->
 	<main class="login-container">
 		<div class="login-form">
 			<!-- Logo Start -->
-			<a class="brand" href="/"><img src="{{ logo_url }}" class="icon" alt="" data-fallback="/luci-static/argon/img/argon.svg" onerror="this.onerror=null;this.src=this.dataset.fallback">
+			<a class="brand" href="/"><span class="mono-mark" aria-hidden="true">N</span>
 				<span class="brand-text">{{ hostname }}</span>
 			</a>
 			<!-- Logo End -->

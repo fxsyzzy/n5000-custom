@@ -1,0 +1,6 @@
+#!/bin/sh
+/etc/init.d/n5000-rust enable || exit 1
+uci -q get luci.themes >/dev/null || uci set luci.themes=internal
+uci set luci.themes.Mono='/luci-static/mono'
+uci set luci.main.mediaurlbase='/luci-static/mono'
+uci commit luci

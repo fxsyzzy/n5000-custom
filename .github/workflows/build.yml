@@ -1,4 +1,4 @@
-name: N5000 Custom OpenWrt Build
+name: N5000 Rust Edition
 
 on:
   workflow_dispatch:
@@ -18,6 +18,18 @@ jobs:
       - name: 检出仓库
         uses: actions/checkout@v4
 
+      - name: Test Rust and build static ARM64 supervisor
+        run: |
+          set -eu
+          rustup target add aarch64-unknown-linux-musl
+          rustc --edition=2021 --test rust/main.rs -o /tmp/rust-tests
+          /tmp/rust-tests
+          rustc --edition=2021 --target aarch64-unknown-linux-musl -C linker=rust-lld -C target-feature=+crt-static -C opt-level=s -C panic=abort -C strip=symbols rust/main.rs -o /tmp/n5000-rust
+          readelf -h /tmp/n5000-rust | grep AArch64
+          if readelf -l /tmp/n5000-rust | grep -q INTERP; then exit 1; fi
+          for f in files/usr/libexec/n5000-probe files/usr/sbin/n5000-select-hk files/etc/init.d/n5000-rust files/usr/sbin/n5000-netguard; do sh -n "$f"; done
+          node --check files/www/luci-static/resources/view/n5000/live.js
+
       - name: 释放磁盘空间
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
@@ -29,7 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential clang flex bison g++ gawk gettext \
             git libncurses-dev libssl-dev python3 python3-setuptools rsync swig \
-            unzip zlib1g-dev file wget xsltproc ccache time
+            squashfs-tools unzip zlib1g-dev file wget xsltproc ccache time
           df -h /
 
       - name: 源码回归检查
@@ -146,6 +158,8 @@ jobs:
         run: |
           mkdir -p openwrt/files
           cp -a files/. openwrt/files/
+          install -m755 /tmp/n5000-rust openwrt/files/usr/sbin/n5000-rust
+          chmod 755 openwrt/files/usr/libexec/n5000-probe
           find openwrt/files/etc/init.d openwrt/files/etc/uci-defaults \
             openwrt/files/etc/hotplug.d openwrt/files/usr/sbin openwrt/files/www/cgi-bin \
             -type f -exec chmod 755 {} +
@@ -173,6 +187,11 @@ jobs:
           mkdir -p out
           cp -v openwrt/bin/targets/mediatek/filogic/*nradio_n5000*sysupgrade.bin out/
           cp -v openwrt/bin/targets/mediatek/filogic/*nradio_n5000*.manifest out/
+          tar -xOf out/*sysupgrade.bin --wildcards 'sysupgrade-*/root' > /tmp/n5000-root
+          unsquashfs -cat /tmp/n5000-root usr/sbin/n5000-rust > /tmp/installed-rust
+          cmp /tmp/installed-rust /tmp/n5000-rust
+          unsquashfs -cat /tmp/n5000-root www/luci-static/mono/overrides.css > /tmp/installed-css
+          cmp /tmp/installed-css files/www/luci-static/mono/overrides.css
           for pkg in kmod-tcp-bbr flock sing-box curl lua; do
             grep -Eq "^$pkg[[:space:]]" out/*.manifest || { echo "Missing $pkg"; exit 1; }
           done
@@ -193,7 +212,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: n5000-custom-firmware
+          name: n5000-rust-firmware
           path: out/
           if-no-files-found: error
 

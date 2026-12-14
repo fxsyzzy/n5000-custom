@@ -36,54 +36,24 @@ if [ "$mode" = auto ]; then
     fi
     echo "$now" > "$state/last"
 fi
-pool=$(uci -q show passwall | sed -n "s/^passwall\.\([a-zA-Z0-9_]*\)\.remarks='香港HK[1-5]'$/\1/p" | head -5)
+pool=$(uci -q show passwall | sed -n "s/^passwall\.\([a-zA-Z0-9_]*\)\.remarks='香港HK\([1-9]\|1[0-2]\)'$/\1/p" | head -12)
 echo "$pool" | grep -Fxq "$current" || exit 0
 tmp=$(mktemp -d "$state/run.XXXXXX") || exit 1
-p=
-stop_probe() {
-    if [ -n "$p" ]; then
-        kill "$p" 2>/dev/null
-        wait "$p" 2>/dev/null
-        p=
-    fi
-}
-trap 'stop_probe; rm -f "$tmp/config" "$tmp/results"; rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/results"; rmdir "$tmp"' EXIT
 trap 'exit 1' INT TERM HUP
-probe() {
-    lua /usr/lib/lua/luci/passwall/util_sing-box.lua gen_config \
-      '{"flag":"nettest","node":"'$1'","local_socks_address":"127.0.0.1","local_socks_port":"27891","log":"0","direct_dns_udp_server":"223.5.5.5","direct_dns_port":"53"}' > "$tmp/config" || return 1
-    sing-box run -c "$tmp/config" >/dev/null 2>&1 &
-    p=$!
-    sleep 1
-    kill -0 "$p" 2>/dev/null || return 1
-    result=$(curl -fsS --max-time 6 --proxy socks5h://127.0.0.1:27891 -o /dev/null \
-      -w '%{http_code} %{size_download} %{speed_download}' 'https://speed.cloudflare.com/__down?bytes=524288') || return 1
-    set -- $result
-    [ "$1" = 200 ] && [ "$2" = 524288 ] || return 1
-    speed=${3%%.*}
-    case "$speed" in ''|*[!0-9]*) return 1 ;; esac
-    [ "$speed" -gt 0 ]
-}
-best=0
-base=0
-winner=
+set --
 for id in $pool; do
     [ "$(get "$id.type")" = sing-box ] && [ "$(get "$id.protocol")" = anytls ] || continue
-    speed=0
-    probe "$id" || speed=0
-    stop_probe
-    echo "$id $speed" >> "$tmp/results"
-    [ "$mode" = --test ] && echo "$id $speed B/s"
-    [ "$id" != "$current" ] || base=$speed
-    if [ "$speed" -gt "$best" ]; then best=$speed; winner=$id; fi
+    set -- "$@" "$id"
 done
-grep -q "^$current " "$tmp/results" 2>/dev/null || exit 0
-log "current=$current $base B/s best=$winner $best B/s"
-[ "$mode" = auto ] || exit 0
-if [ "$best" -lt 100000 ] || [ $((best*100)) -lt $((base*130)) ]; then
-    rm -f "$state/candidate"
-    exit 0
-fi
+[ "$#" -ge 2 ] || exit 0
+/usr/sbin/n5000-rust probe "$@" > "$tmp/results" || exit 1
+if [ "$mode" = --test ]; then cat "$tmp/results"; exit 0; fi
+result=$(/usr/sbin/n5000-rust choose "$current" < "$tmp/results") || exit 1
+if [ -z "$result" ]; then rm -f "$state/candidate"; exit 0; fi
+set -- $result
+winner=$1
+log "current=$current $2 B/s best=$winner $3 B/s"
 key="$current $winner"
 if [ "$(cat "$state/candidate" 2>/dev/null)" != "$key" ]; then
     echo "$key" > "$state/candidate"

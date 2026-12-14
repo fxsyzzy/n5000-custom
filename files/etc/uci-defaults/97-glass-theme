@@ -1,4 +1,5 @@
 #!/bin/sh
+[ -e /usr/sbin/n5000-rust ] && exit 0
 # Install the Liquid Glass skin into the installed LuCI themes.
 [ -f /www/luci-static/glass.css ] || exit 0
 

@@ -1,0 +1,9 @@
+{
+  "n5000-live": {
+    "description": "Read N5000 telemetry",
+    "read": {
+      "ubus": { "file": ["read"] },
+      "file": { "/tmp/n5000-rust.json": ["read"] }
+    }
+  }
+}

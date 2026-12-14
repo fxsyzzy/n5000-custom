@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+umask 077
+case "$1" in ''|*[!A-Za-z0-9_]*) exit 1 ;; esac
+case "$2" in 27891|27892) ;; *) exit 1 ;; esac
+f=$(mktemp /tmp/hk-test.XXXXXX)
+p=
+cleanup() {
+    if [ -n "$p" ]; then kill "$p" 2>/dev/null || :; wait "$p" 2>/dev/null || :; fi
+    rm -f "$f"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+timeout 10 lua /usr/lib/lua/luci/passwall/util_sing-box.lua gen_config \
+    '{"flag":"test'$2'","node":"'$1'","local_socks_address":"127.0.0.1","local_socks_port":"'$2'","log":"0","direct_dns_udp_server":"223.5.5.5","direct_dns_port":"53"}' > "$f"
+sing-box run -c "$f" >/dev/null 2>&1 & p=$!
+sleep 1
+kill -0 "$p"
+result=$(curl -fsS --max-time 6 --proxy "socks5h://127.0.0.1:$2" -o /dev/null \
+    -w '%{http_code} %{size_download} %{speed_download}' 'https://speed.cloudflare.com/__down?bytes=524288')
+set -- $result
+[ "$1" = 200 ] && [ "$2" = 524288 ]
+echo "${3%%.*}"

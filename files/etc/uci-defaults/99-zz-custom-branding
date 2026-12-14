@@ -10,8 +10,8 @@ uci set system.@system[0].zonename='Asia/Shanghai'
 uci commit system
 printf 'OpenWrt\n' > /etc/banner
 
-# 2) Argon 主题
-uci set luci.main.mediaurlbase='/luci-static/argon'
+# 2) Mono 主题
+uci set luci.main.mediaurlbase='/luci-static/mono'
 uci commit luci
 
 # 3) 无线名称去掉厂商标识（band 属性在 wifi-device 上，不在 wifi-iface 上）

@@ -7,7 +7,6 @@
 <script type="text/javascript">L.require('menu-mono')</script>
 <script type="text/javascript">
 	L.require('argon-compat');
-	L.require('argon-appearance');
 	if ([ 'admin-status', 'admin-status-overview' ].includes(document.body.dataset.page))
 		L.require('argon-overview');
 	if (document.body.dataset.page === 'admin-system-admin-sshkeys')
@@ -21,7 +20,6 @@
 	].includes(document.body.dataset.page))
 		L.require('argon-graphs');
 </script>
-<script type="text/javascript" src="/luci-static/n5000/eyecare.js"></script>
 {# 液态玻璃：空闲时预取常用页面，切换更快（每个会话只做一次） -#}
 <script type="text/javascript">
 (function () {

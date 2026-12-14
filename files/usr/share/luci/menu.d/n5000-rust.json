@@ -1,0 +1,8 @@
+{
+  "admin/n5000/live": {
+    "title": "实时网络",
+    "order": 2,
+    "action": { "type": "view", "path": "n5000/live" },
+    "depends": { "acl": ["n5000-live"] }
+  }
+}
