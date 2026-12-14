@@ -117,7 +117,7 @@ jobs:
             echo "FAIL: 未选中任何 dnsmasq 实现"
             fail=1
           fi
-          for sym in luci-app-passwall firewall4 kmod-nft-tproxy kmod-nft-socket; do
+          for sym in kmod-tcp-bbr flock sing-box curl lua luci-app-passwall firewall4 kmod-nft-tproxy kmod-nft-socket; do
             if grep -q "^CONFIG_PACKAGE_$sym=y" openwrt/.config; then
               echo "PASS: 包 $sym"
             else
@@ -168,7 +168,10 @@ jobs:
         run: |
           mkdir -p out
           cp -v openwrt/bin/targets/mediatek/filogic/*nradio_n5000*sysupgrade.bin out/
-          cp -v openwrt/bin/targets/mediatek/filogic/*nradio_n5000.manifest out/ || true
+          cp -v openwrt/bin/targets/mediatek/filogic/*nradio_n5000*.manifest out/
+          for pkg in kmod-tcp-bbr flock sing-box curl lua; do
+            grep -Eq "^$pkg[[:space:]]" out/*.manifest || { echo "Missing $pkg"; exit 1; }
+          done
           cp -v openwrt/bin/targets/mediatek/filogic/profiles.json out/ || true
           git -C openwrt rev-parse HEAD > out/openwrt-commit.txt
           git -C /tmp/argon rev-parse HEAD > out/argon-commit.txt

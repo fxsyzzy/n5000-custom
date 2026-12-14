@@ -2,18 +2,20 @@
 # N5000 网络守护：保证 PassWall / dnscrypt / 独立 chinadns / dnsmasq 依赖链正常
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
+if [ "$1" != --locked ]; then
+    exec flock -n -E 0 -o /var/lock/n5000-netguard.lock "$0" --locked
+fi
 LOG=/tmp/log/n5000-netguard.log
 SPLIT_CONF=/etc/n5000/chinadns-ng.conf
 mkdir -p /tmp/log /etc/n5000
 
 log() { echo "$(date '+%F %T') netguard: $*" >> "$LOG"; [ -f "$LOG" ] && tail -n 200 "$LOG" > "$LOG.tmp" && mv -f "$LOG.tmp" "$LOG"; }
 
-# 1) WAN 没起来就等（最多 90 秒），避免开机抢跑
-i=0
-while [ $i -lt 30 ]; do
-	ip route | grep -q '^default via' && break
-	sleep 3; i=$((i+1))
-done
+# 1) Retry on the next cron tick if WAN is unavailable.
+ip route show default | grep -q '^default via' || exit 0
+# Allow init services to settle before the first check.
+read up rest < /proc/uptime
+[ "${up%%.*}" -ge 60 ] || exit 0
 
 # 2) PassWall 核心进程
 if ! pidof xray >/dev/null 2>&1 || ! pidof sing-box >/dev/null 2>&1 || ! pidof chinadns-ng >/dev/null 2>&1; then
@@ -31,7 +33,14 @@ fi
 
 # 4) 独立 chinadns（国内域名走 223.5.5.5，国外走 dnscrypt）
 if [ ! -s /etc/n5000/chnlist.txt ] && [ -s /etc/n5000/chnlist.txt.gz ]; then
-	gunzip -c /etc/n5000/chnlist.txt.gz > /etc/n5000/chnlist.txt 2>/dev/null
+	tmp=$(mktemp /etc/n5000/chnlist.XXXXXX) || exit 1
+    if gunzip -c /etc/n5000/chnlist.txt.gz > "$tmp" && [ -s "$tmp" ]; then
+        chmod 644 "$tmp" && mv -f "$tmp" /etc/n5000/chnlist.txt || exit 1
+    else
+        rm -f "$tmp"
+        log "chnlist extraction failed"
+        exit 1
+    fi
 fi
 if ! pgrep -f "chinadns-ng -C $SPLIT_CONF" >/dev/null 2>&1; then
 	log "独立 chinadns 未运行，启动"
@@ -39,18 +48,13 @@ if ! pgrep -f "chinadns-ng -C $SPLIT_CONF" >/dev/null 2>&1; then
 	sleep 4
 fi
 
-# 5) dnsmasq 上游强制指向独立 chinadns(15356)
+# 5) Observe DNS settings without overwriting UCI.
 srv=$(uci -q get dhcp.@dnsmasq[0].server 2>/dev/null)
-case "$srv" in
-	*127.0.0.1#15356*) ;;
+case " $srv " in
+	*" 127.0.0.1#15356 "*) ;;
 	*)
-		log "修正 dnsmasq 上游为 chinadns(15356)"
-		uci set dhcp.@dnsmasq[0].noresolv='1'
-		uci delete dhcp.@dnsmasq[0].server 2>/dev/null
-		uci add_list dhcp.@dnsmasq[0].server='127.0.0.1#15356'
-		uci commit dhcp
-		/etc/init.d/dnsmasq restart >/dev/null 2>&1
-		;;
+        log "Unexpected dnsmasq upstream, preserving custom settings"
+        ;;
 esac
 
 # 6) DNS 实测（国内域名，连续失败才重启 dnsmasq，避免启动竞态误判）
@@ -61,6 +65,8 @@ while [ $i -lt 3 ]; do
 	sleep 2; i=$((i+1))
 done
 if [ "$ok" != 1 ]; then
+    nslookup www.bilibili.com 127.0.0.1 >/dev/null 2>&1 && exit 0
+    ip route show default | grep -q '^default via' || exit 0
 	log "DNS 连续解析失败，重启 dnsmasq"
 	/etc/init.d/dnsmasq restart >/dev/null 2>&1
 fi

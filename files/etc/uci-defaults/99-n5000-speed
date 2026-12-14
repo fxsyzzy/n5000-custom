@@ -1,0 +1,6 @@
+#!/bin/sh
+# A preserved crontab may not include new firmware jobs.
+file=/etc/crontabs/root
+grep -q '/usr/sbin/n5000-select-hk' "$file" ||
+    echo '17 * * * * /usr/sbin/n5000-select-hk >/dev/null 2>&1' >> "$file"
+exit 0

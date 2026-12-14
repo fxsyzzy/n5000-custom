@@ -1,0 +1,117 @@
+#!/bin/sh
+# Compare only the existing HK pool. Never replace a user's non-HK choice.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 077
+case "$1" in
+  --locked) shift ;;
+  *) exec flock -n -E 0 -o /var/lock/n5000-speed.lock "$0" --locked "$@" ;;
+esac
+mode=${1:-auto}
+case "$mode" in auto|--test) ;; *) exit 2 ;; esac
+get() { uci -q get "passwall.$1"; }
+log() { logger -t n5000-speed "$*"; echo "$*"; }
+ready() {
+    [ "$(get '@global[0].enabled')" = 1 ] &&
+    [ "$(get '@global[0].node')" = myshunt ] &&
+    [ "$(get myshunt.protocol)" = _shunt ] &&
+    [ "$(get myshunt.default_node)" = "$current" ] &&
+    [ -z "$(uci changes passwall)" ] &&
+    ip route show default | grep -q '^default via'
+}
+current=$(get myshunt.default_node) || exit 0
+ready || exit 0
+state=/tmp/n5000-speed
+mkdir -p "$state" || exit 1
+read now rest < /proc/uptime
+now=${now%%.*}
+if [ "$mode" = auto ]; then
+    [ "$(uci -q get n5000_speed.main.enabled)" = 1 ] || exit 0
+    [ "$now" -gt 300 ] || exit 0
+    hours=$(uci -q get n5000_speed.main.interval_hours)
+    case "$hours" in 1|2|3|4|6|8|12|24) ;; *) hours=2 ;; esac
+    if [ -s "$state/last" ]; then
+        read last < "$state/last"
+        [ $((now-last)) -ge $((hours*3600)) ] || exit 0
+    fi
+    echo "$now" > "$state/last"
+fi
+pool=$(uci -q show passwall | sed -n "s/^passwall\.\([a-zA-Z0-9_]*\)\.remarks='香港HK[1-5]'$/\1/p" | head -5)
+echo "$pool" | grep -Fxq "$current" || exit 0
+tmp=$(mktemp -d "$state/run.XXXXXX") || exit 1
+p=
+stop_probe() {
+    if [ -n "$p" ]; then
+        kill "$p" 2>/dev/null
+        wait "$p" 2>/dev/null
+        p=
+    fi
+}
+trap 'stop_probe; rm -f "$tmp/config" "$tmp/results"; rmdir "$tmp"' EXIT
+trap 'exit 1' INT TERM HUP
+probe() {
+    lua /usr/lib/lua/luci/passwall/util_sing-box.lua gen_config \
+      '{"flag":"nettest","node":"'$1'","local_socks_address":"127.0.0.1","local_socks_port":"27891","log":"0","direct_dns_udp_server":"223.5.5.5","direct_dns_port":"53"}' > "$tmp/config" || return 1
+    sing-box run -c "$tmp/config" >/dev/null 2>&1 &
+    p=$!
+    sleep 1
+    kill -0 "$p" 2>/dev/null || return 1
+    result=$(curl -fsS --max-time 6 --proxy socks5h://127.0.0.1:27891 -o /dev/null \
+      -w '%{http_code} %{size_download} %{speed_download}' 'https://speed.cloudflare.com/__down?bytes=524288') || return 1
+    set -- $result
+    [ "$1" = 200 ] && [ "$2" = 524288 ] || return 1
+    speed=${3%%.*}
+    case "$speed" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$speed" -gt 0 ]
+}
+best=0
+base=0
+winner=
+for id in $pool; do
+    [ "$(get "$id.type")" = sing-box ] && [ "$(get "$id.protocol")" = anytls ] || continue
+    speed=0
+    probe "$id" || speed=0
+    stop_probe
+    echo "$id $speed" >> "$tmp/results"
+    [ "$mode" = --test ] && echo "$id $speed B/s"
+    [ "$id" != "$current" ] || base=$speed
+    if [ "$speed" -gt "$best" ]; then best=$speed; winner=$id; fi
+done
+grep -q "^$current " "$tmp/results" 2>/dev/null || exit 0
+log "current=$current $base B/s best=$winner $best B/s"
+[ "$mode" = auto ] || exit 0
+if [ "$best" -lt 100000 ] || [ $((best*100)) -lt $((base*130)) ]; then
+    rm -f "$state/candidate"
+    exit 0
+fi
+key="$current $winner"
+if [ "$(cat "$state/candidate" 2>/dev/null)" != "$key" ]; then
+    echo "$key" > "$state/candidate"
+    exit 0
+fi
+rm -f "$state/candidate"
+exec 9>/var/lock/n5000-netguard.lock
+flock -n 9 || exit 0
+ready || exit 0
+[ "$(uci -q get n5000_speed.main.enabled)" = 1 ] || exit 0
+apply_node() {
+    uci set "passwall.myshunt.default_node=$1" && uci commit passwall &&
+        /etc/init.d/passwall restart 9>&- >/dev/null 2>&1
+}
+healthy() {
+    for delay in 10 5 5; do
+        sleep "$delay"
+        pidof xray >/dev/null && pidof sing-box >/dev/null &&
+        nslookup www.baidu.com 127.0.0.1 >/dev/null 2>&1 &&
+        curl -fsS --max-time 8 --proxy socks5h://127.0.0.1:1070 -o /dev/null https://www.google.com/generate_204 && return 0
+    done
+    return 1
+}
+if apply_node "$winner" && healthy; then
+    log "switched $current -> $winner"
+elif [ "$(get myshunt.default_node)" = "$winner" ] && [ -z "$(uci changes passwall)" ]; then
+    log "check failed, restoring $current"
+    apply_node "$current" && healthy || log "restore needs attention"
+else
+    log "configuration changed or commit failed, check PassWall"
+fi

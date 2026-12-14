@@ -1,0 +1,3 @@
+config selector 'main'
+    option enabled '1'
+    option interval_hours '2'
