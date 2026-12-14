@@ -40,7 +40,11 @@ jobs:
 
       - name: 克隆 OpenWrt 源码
         run: |
-          git clone --depth 1 https://github.com/openwrt/openwrt.git openwrt
+          # Last verified Filogic board layout for board/apply.py
+          git init openwrt
+          git -C openwrt remote add origin https://github.com/openwrt/openwrt.git
+          git -C openwrt fetch --depth 1 origin 4900c8df92a75bf5917d7e55bd7dabd5d5049922
+          git -C openwrt checkout --detach FETCH_HEAD
           cd openwrt
           git log -1 --format='%H %s'
 
