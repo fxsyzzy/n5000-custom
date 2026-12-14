@@ -38,7 +38,11 @@ jobs:
 
       - name: 安装编译依赖
         run: |
-          sudo apt-get update
+          # Use Ubuntu repositories only for this temporary runner.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          mkdir -p /tmp/n5000-apt
+          cp /etc/apt/sources.list.d/ubuntu.sources /tmp/n5000-apt/
+          sudo apt-get -o Dir::Etc::sourceparts=/tmp/n5000-apt -o Acquire::Retries=3 update
           sudo apt-get install -y build-essential clang flex bison g++ gawk gettext \
             git libncurses-dev libssl-dev python3 python3-setuptools rsync swig \
             squashfs-tools unzip zlib1g-dev file wget xsltproc ccache time
