@@ -2,6 +2,7 @@
 # 流量统计接口：读取 /etc/traffic/*.json（trafficd 写入），返回今日/本月/近 30 天
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
+umask 077
 . /usr/lib/n5000/api.sh
 
 DATA_DIR=/etc/traffic
@@ -20,7 +21,7 @@ gen_summary() {
 	MONTH=$(date +%Y-%m)
 	RT=/tmp/trafficd/month.json
 	FILES=$(ls -1 "$DATA_DIR"/*.json 2>/dev/null | grep -v "/$MONTH.json$" | sort | tail -n 12 | tr '\n' ' ')
-	if [ -f "$RT" ]; then
+	if [ -s "$RT" ] && jq -e --arg m "$MONTH" ' .month == $m and (.days | type == "object")' "$RT" >/dev/null 2>&1; then
 		FILES="$FILES $RT"
 	elif [ -f "$DATA_DIR/$MONTH.json" ]; then
 		FILES="$FILES $DATA_DIR/$MONTH.json"
@@ -51,7 +52,7 @@ gen_summary() {
 			  sites: (map(.sites // {}) | reduce .[] as $s ({}; reduce ($s|to_entries[]) as $e (. ; .[$e.key] = ((.[$e.key] // 0) + $e.value))))
 			}) as $m |
 		{
-			code: 0,
+			code: 0, sample: (.[-1].sample // {}),
 			today: {
 				date: $day,
 				rx: ($t.rx // 0), tx: ($t.tx // 0),
@@ -76,11 +77,11 @@ case "$ACTION" in
 summary)
 	CACHE=/tmp/traffic.summary.cache
 	_now=$(date +%s)
-	if [ -f "$CACHE" ]; then
+	if [ -f "$CACHE" ] && [ ! /tmp/trafficd/month.json -nt "$CACHE" ] && [ "$(date -r "$CACHE" +%F)" = "$(date +%F)" ]; then
 		_ts=$(sed -n '1p' "$CACHE" 2>/dev/null)
 		case "$_ts" in
 		''|*[!0-9]*) ;;
-		*) if [ $((_now - _ts)) -le 60 ] && [ $((_now - _ts)) -ge 0 ]; then
+		*) if [ $((_now - _ts)) -lt 10 ] && [ $((_now - _ts)) -ge 0 ]; then
 			send_json
 			sed -n '2,$p' "$CACHE"
 			exit 0

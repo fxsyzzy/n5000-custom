@@ -67,7 +67,9 @@ jobs:
       - name: 集成主题包（Argon / Carbon）
         run: |
           set -e
-          git clone --depth 1 https://github.com/jerrykuku/luci-theme-argon.git /tmp/argon
+          git init /tmp/argon
+          git -C /tmp/argon fetch --depth 1 https://github.com/jerrykuku/luci-theme-argon.git 18aebbe2a76f1047a8fd5d1ff26bf7c0e7eb834d
+          git -C /tmp/argon checkout --detach FETCH_HEAD
           mkdir -p openwrt/package/luci-theme-argon
           cp -a /tmp/argon/. openwrt/package/luci-theme-argon/
           rm -rf openwrt/package/luci-theme-argon/.git
@@ -79,6 +81,18 @@ jobs:
           cp -a /tmp/carbon/. openwrt/package/luci-theme-carbon/
           rm -rf openwrt/package/luci-theme-carbon/.git
           ls openwrt/package/luci-theme-argon/Makefile openwrt/package/luci-theme-carbon/Makefile
+
+      - name: Stage verified OpenClash and ARM64 Mihomo
+        run: |
+          set -eu
+          git init /tmp/oc
+          git -C /tmp/oc fetch --depth 1 https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd
+          git -C /tmp/oc checkout --detach FETCH_HEAD
+          cp -a /tmp/oc/luci-app-openclash openwrt/package/
+          curl -fLSs --retry 4 --max-time 300 https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-arm64-v1.19.35.gz -o /tmp/mihomo.gz
+          echo "c905e5b269be631c0b0335ea23e26693d168f01ffc6bedcd818f6e7fa86fcf94  /tmp/mihomo.gz" | sha256sum -c -
+          gzip -dc /tmp/mihomo.gz > /tmp/clash_meta
+          readelf -h /tmp/clash_meta | grep AArch64
 
       - name: 添加第三方 feed（PassWall）
         run: |
@@ -137,7 +151,7 @@ jobs:
             echo "FAIL: 未选中任何 dnsmasq 实现"
             fail=1
           fi
-          for sym in kmod-tcp-bbr flock sing-box curl lua luci-app-passwall firewall4 kmod-nft-tproxy kmod-nft-socket; do
+          for sym in luci-app-openclash v2ray-geoip v2ray-geosite kmod-tcp-bbr flock sing-box curl lua luci-app-passwall firewall4 kmod-nft-tproxy kmod-nft-socket; do
             if grep -q "^CONFIG_PACKAGE_$sym=y" openwrt/.config; then
               echo "PASS: 包 $sym"
             else
@@ -162,6 +176,7 @@ jobs:
         run: |
           mkdir -p openwrt/files
           cp -a files/. openwrt/files/
+          install -Dm755 /tmp/clash_meta openwrt/files/etc/openclash/core/clash_meta
           install -m755 /tmp/n5000-rust openwrt/files/usr/sbin/n5000-rust
           chmod 755 openwrt/files/usr/libexec/n5000-probe
           find openwrt/files/etc/init.d openwrt/files/etc/uci-defaults \
@@ -196,7 +211,17 @@ jobs:
           cmp /tmp/installed-rust /tmp/n5000-rust
           unsquashfs -cat /tmp/n5000-root www/luci-static/mono/overrides.css > /tmp/installed-css
           cmp /tmp/installed-css files/www/luci-static/mono/overrides.css
-          for pkg in kmod-tcp-bbr flock sing-box curl lua; do
+          for item in usr/sbin/trafficd usr/lib/n5000/flows.awk www/cgi-bin/traffic usr/share/ucode/luci/template/themes/mono/head.ut www/luci-static/resources/view/n5000/dashboard.js; do
+            unsquashfs -cat /tmp/n5000-root "$item" > /tmp/installed-file
+            cmp /tmp/installed-file "files/$item"
+          done
+          unsquashfs -cat /tmp/n5000-root etc/openclash/core/clash_meta > /tmp/core-check
+          cmp /tmp/core-check /tmp/clash_meta
+          for item in usr/share/v2ray/geoip.dat usr/share/v2ray/geosite.dat; do
+            unsquashfs -cat /tmp/n5000-root "$item" > /tmp/geo-check
+            test -s /tmp/geo-check
+          done
+          for pkg in luci-app-openclash v2ray-geoip v2ray-geosite kmod-tcp-bbr flock sing-box curl lua; do
             grep -Eq "^$pkg[[:space:]]" out/*.manifest || { echo "Missing $pkg"; exit 1; }
           done
           cp -v openwrt/bin/targets/mediatek/filogic/profiles.json out/ || true

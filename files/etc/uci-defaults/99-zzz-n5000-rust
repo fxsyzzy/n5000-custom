@@ -1,5 +1,13 @@
 #!/bin/sh
 /etc/init.d/n5000-rust enable || exit 1
+# Keep OpenClash as a standby service when PassWall owns routing.
+if [ "$(uci -q get 'passwall.@global[0].enabled')" = 1 ] || [ "$(uci -q get openclash.config.enable)" != 1 ]; then
+    /etc/init.d/openclash disable
+    uci set openclash.config.enable=0
+    uci set openclash.config.core_version=linux-arm64
+    uci set openclash.config.core_type=Meta
+    uci commit openclash
+fi
 uci -q get luci.themes >/dev/null || uci set luci.themes=internal
 uci set luci.themes.Mono='/luci-static/mono'
 uci set luci.main.mediaurlbase='/luci-static/mono'

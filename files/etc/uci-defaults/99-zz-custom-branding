@@ -10,22 +10,6 @@ uci set system.@system[0].zonename='Asia/Shanghai'
 uci commit system
 printf 'OpenWrt\n' > /etc/banner
 
-# 2) Mono 主题
-uci set luci.main.mediaurlbase='/luci-static/mono'
-uci commit luci
-
-# 3) 无线名称去掉厂商标识（band 属性在 wifi-device 上，不在 wifi-iface 上）
-for iface in $(uci -q show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
-	dev="$(uci -q get "wireless.$iface.device")"
-	band="$(uci -q get "wireless.$dev.band")"
-	case "$band" in
-		2g) uci set "wireless.$iface.ssid=OpenWrt-2G" ;;
-		5g) uci set "wireless.$iface.ssid=OpenWrt-5G" ;;
-		6g) uci set "wireless.$iface.ssid=OpenWrt-6G" ;;
-	esac
-done
-uci commit wireless 2>/dev/null
-
 # 4) Docker：数据目录在 USB 外挂盘 + 使用 nftables 防火墙后端
 #    通过 alt_config_file 指向 /etc/dockerd.json，避免 Docker 生成 legacy iptables 链
 #    （OpenWrt 默认 fw4/nftables，混用会触发 LuCI 警告）
@@ -38,15 +22,5 @@ fi
 # 5) 启用每次启动的品牌清理脚本
 [ -x /etc/init.d/n5000-debrand ] && /etc/init.d/n5000-debrand enable >/dev/null 2>&1
 
-# 6) 改 LAN 网段，避免与上级路由器冲突（上级常用 192.168.1.1）
-if uci -q get network.lan >/dev/null 2>&1; then
-	uci set network.lan.ipaddr='192.168.88.1'
-	uci set network.lan.netmask='255.255.255.0'
-	uci commit network
-	uci set dhcp.lan.start='100'
-	uci set dhcp.lan.limit='150'
-	uci set dhcp.lan.leasetime='12h'
-	uci commit dhcp
-fi
-
+# LAN address and DHCP pool are supplied by the board defaults.
 exit 0

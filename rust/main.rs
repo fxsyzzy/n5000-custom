@@ -42,12 +42,12 @@ fn sample()->io::Result<()>{
         thread::sleep(Duration::from_secs(5));
         let now=Instant::now();
         let up=route(&read("/proc/net/route"));
-        if !up { dns_ok=false; failures=0; }
+        if !up { dns_ok=false; failures=0; next=now; }
         if up && now>=next {
             next=now+Duration::from_secs(30);
             dns_ok=dns();
             let running=ok("pidof",&["dnsmasq"]) && ok("pidof",&["dnscrypt-proxy"]) &&
-                ok("pidof",&["chinadns-ng"]) && ok("pidof",&["xray"]) && ok("pidof",&["sing-box"]);
+                ok("pgrep",&["-f","chinadns-ng -C /etc/n5000/chinadns-ng.conf"]) && ok("pidof",&["xray"]) && ok("pidof",&["sing-box"]);
             failures=if dns_ok && running {0} else {failures.saturating_add(1)};
             if failures>=2 && now>=retry {
                 retry=now+Duration::from_secs(300);

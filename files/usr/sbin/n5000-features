@@ -38,7 +38,7 @@ apply() {
 		fi
 	done
 	# 关闭安全浏览时同步清掉拦截（避免继续占内存/DNS 开销）
-	if ! is_on safebrowse; then
+	if ! is_on safebrowse && [ "$(uci -q get n5000.privacy.enabled)" = 1 ]; then
 		/usr/sbin/n5000-safebrowse off >/dev/null 2>&1
 	fi
 	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache

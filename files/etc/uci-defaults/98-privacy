@@ -1,15 +1,16 @@
 #!/bin/sh
 # 首次启动：隐私加固（加密 DNS + DNS 劫持 + IPv6 临时地址）
-# 1) DNS 走本机 dnscrypt-proxy（DoH，无日志解析器）
-uci -q delete dhcp.@dnsmasq[0].server
-uci -q set dhcp.@dnsmasq[0].noresolv='1'
-uci -q add_list dhcp.@dnsmasq[0].server='127.0.0.1#5353'
-uci -q commit dhcp
-
-DNSCRYPT_INIT=/etc/init.d/dnscrypt-proxy2
-[ -x "$DNSCRYPT_INIT" ] || DNSCRYPT_INIT=/etc/init.d/dnscrypt-proxy
-[ -x "$DNSCRYPT_INIT" ] || { logger -t n5000 '缺少加密 DNS 服务，请检查安装'; exit 1; }
-"$DNSCRYPT_INIT" enable && "$DNSCRYPT_INIT" restart || exit 1
+# Keep saved upstreams. A fresh install has no subscription or SOCKS proxy.
+server=$(uci -q get 'dhcp.@dnsmasq[0].server')
+if [ "$(uci -q get 'passwall.@global[0].enabled')" = 1 ]; then
+    /etc/init.d/n5000-splitdns enable
+    /etc/init.d/dnscrypt-proxy enable
+elif [ "$server" = '127.0.0.1#15356' ] && [ "$(uci -q get openclash.config.enable)" != 1 ]; then
+    uci -q delete 'dhcp.@dnsmasq[0].server'
+    uci add_list 'dhcp.@dnsmasq[0].server=223.5.5.5'
+    uci add_list 'dhcp.@dnsmasq[0].server=119.29.29.29'
+    uci commit dhcp
+fi
 
 # 2) LAN 客户端 53 端口强制走路由器（防止明文 DNS 泄漏）
 uci -q delete firewall.dns_hijack 2>/dev/null
@@ -18,7 +19,7 @@ uci -q set firewall.dns_hijack.name='DNS hijack'
 uci -q set firewall.dns_hijack.src='lan'
 uci -q set firewall.dns_hijack.proto='tcp udp'
 uci -q set firewall.dns_hijack.src_dport='53'
-uci -q set firewall.dns_hijack.dest_ip='192.168.88.1'
+uci -q set firewall.dns_hijack.dest_ip="$(uci -q get network.lan.ipaddr | cut -d/ -f1)"
 uci -q set firewall.dns_hijack.dest_port='53'
 uci -q set firewall.dns_hijack.target='DNAT'
 uci -q commit firewall

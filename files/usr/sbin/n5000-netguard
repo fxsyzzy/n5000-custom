@@ -24,7 +24,9 @@ read up rest < /proc/uptime
 [ "${up%%.*}" -ge 60 ] || exit 0
 
 # 2) PassWall 核心进程
+[ "$(uci -q get openclash.config.enable)" != 1 ] || exit 0
 [ "$(uci -q get passwall.@global[0].enabled)" = 1 ] || exit 0
+[ "$(uci -q get passwall.@global[0].node)" = myshunt ] || exit 0
 if ! pidof xray >/dev/null 2>&1 || ! pidof sing-box >/dev/null 2>&1 || ! pidof chinadns-ng >/dev/null 2>&1; then
 	log "passwall 组件缺失，重启 passwall"
 	/etc/init.d/passwall restart >/dev/null 2>&1

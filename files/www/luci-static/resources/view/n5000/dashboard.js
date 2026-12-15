@@ -5,10 +5,10 @@
 
 function dbFmt(b) {
 	b = Number(b) || 0;
-	if (b > 1099511627776) return (b / 1099511627776).toFixed(2) + ' TB';
-	if (b > 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
-	if (b > 1048576) return (b / 1048576).toFixed(1) + ' MB';
-	if (b > 1024) return (b / 1024).toFixed(0) + ' KB';
+	if (b >= 1099511627776) return (b / 1099511627776).toFixed(2) + ' TiB';
+	if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GiB';
+	if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MiB';
+	if (b >= 1024) return (b / 1024).toFixed(0) + ' KiB';
 	return b + ' B';
 }
 
@@ -102,7 +102,7 @@ function dbSiteName(d) {
 }
 
 function dbAggSites(list) {
-	var agg = {};
+	var agg = Object.create(null);
 	(list || []).forEach(function(x) {
 		var domain = x.domain || x.d || '';
 		var bytes = Number(x.bytes || x.b || 0);
@@ -245,14 +245,14 @@ return view.extend({
 			]),
 			E('div', { 'class': 'db-sec' }, [E('h3', {}, ['实时速率']), E('span', { 'class': 'sub' }, ['WAN 上行 / 下行'])]),
 			chart,
-			E('div', { 'class': 'db-sec' }, [E('h3', {}, ['分类与网站']), E('span', { 'class': 'sub' }, ['近 24 小时（应用识别）'])]),
+			E('div', { 'class': 'db-sec' }, [E('h3', {}, ['分类与网站']), E('span', { 'class': 'sub' }, ['最近一次采样 · 约 15 秒，按连接估算'])]),
 			E('div', { 'class': 'db-cols' }, [
 				E('div', { 'class': 'cbi-section' }, [E('h3', {}, ['分类流量']), E('div', { 'id': 'db-cats' }, [' '])]),
 				E('div', { 'class': 'cbi-section' }, [E('h3', {}, ['网站 / 应用 Top 10']), E('div', { 'id': 'db-sites' }, [' '])])
 			]),
 			E('div', { 'class': 'cbi-section db-traffic' }, [
 				E('div', { 'class': 'db-traffic-head' }, [
-					E('h3', { 'style': 'margin:0' }, ['流量统计（自动累计）']),
+					E('h3', { 'style': 'margin:0' }, ['WAN 流量统计']),
 					E('div', { 'class': 'db-seg' }, [
 						E('button', { 'class': 'db-segbtn on', 'id': 'db-seg-today', click: function() { self.range = 'today'; self.paintTraffic(tr); } }, ['今日']),
 						E('button', { 'class': 'db-segbtn', 'id': 'db-seg-month', click: function() { self.range = 'month'; self.paintTraffic(tr); } }, ['本月'])
@@ -268,7 +268,8 @@ return view.extend({
 					E('div', {}, [E('h4', { 'style': 'margin:4px 0 8px' }, ['流量用在哪（分类）']), E('div', { 'id': 'db-tcats' }, [' '])]),
 					E('div', {}, [E('h4', { 'style': 'margin:4px 0 8px' }, ['流量用在哪（网站/应用 Top 10）']), E('div', { 'id': 'db-tsites' }, [' '])])
 				]),
-				E('div', { 'class': 'db-note', 'id': 'db-30note', 'style': 'margin-top:12px' }, ['近 30 天每日流量']),
+				E('p', { 'class': 'db-note', 'id': 'db-coverage' }),
+                E('div', { 'class': 'db-note', 'id': 'db-30note', 'style': 'margin-top:12px' }, ['最近 30 个有记录的日期']),
 				E('canvas', { 'id': 'db-days', 'style': 'width:100%;height:120px;display:block' }),
 				E('div', { 'class': 'db-sec' }, [E('h3', {}, ['流量日历']), E('span', { 'class': 'sub' }, ['点击日期查看当日流量'])]),
 				E('div', { 'class': 'cbi-section' }, [
@@ -285,7 +286,7 @@ return view.extend({
 					E('div', { 'class': 'db-cal-detail', 'id': 'db-cal-detail' }, ['点击上方日期查看详情'])
 				])
 			]),
-			E('div', { 'class': 'db-sec' }, [E('h3', {}, ['设备流量']), E('span', { 'class': 'sub' }, ['按设备累计'])]),
+			E('div', { 'class': 'db-sec' }, [E('h3', {}, ['设备流量']), E('span', { 'class': 'sub' }, ['最近一次采样 · 主网和访客网 IPv4 估算'])]),
 			E('div', { 'class': 'cbi-section db-devsec' }, [E('div', { 'id': 'db-devs' }, [' '])]),
 
 		]);
@@ -386,7 +387,11 @@ return view.extend({
 			drawChart();
 
 			/* appfilter 数据 */
-			var devs = af.devices || [], catsData = af.categories || [];
+			var sample = tr.sample || {};
+            var devs = sample.devices || [], catsData = sample.categories || [];
+            var names = Object.create(null);
+            (af.devices || []).forEach(function(x) { names[x.ip] = x; });
+            devs.forEach(function(x) { var a = names[x.ip] || {}; x.name = a.name; x.mac = a.mac; });
 			var maxB = 1;
 			catsData.forEach(function(c) { maxB = Math.max(maxB, c.bytes || 0); });
 			var cl = document.getElementById('db-cats');
@@ -410,7 +415,7 @@ return view.extend({
 			if (!arr.length) sl.appendChild(E('em', {}, ['暂无数据']));
 			var aggS = dbAggSites(arr.map(function(s) { return { domain: s.d, bytes: s.b }; }));
 			var maxSb = aggS.length ? aggS[0].bytes : 1;
-			aggS.slice(0, 20).forEach(function(it) { sl.appendChild(dbSiteRowAgg(it, maxSb)); });
+			aggS.slice(0, 10).forEach(function(it) { sl.appendChild(dbSiteRowAgg(it, maxSb)); });
 
 			var dl = document.getElementById('db-devs');
 			dl.innerHTML = '';
@@ -443,16 +448,23 @@ return view.extend({
 				segM.className = 'db-segbtn' + (isMonth ? ' on' : '');
 			}
 			var r = isMonth ? (tdata.month || {}) : (tdata.today || {});
-			document.getElementById('db-t-total').textContent = dbFmt(r.total || 0);
-			document.getElementById('db-t-rx').textContent = dbFmt(r.rx || 0);
-			document.getElementById('db-t-tx').textContent = dbFmt(r.tx || 0);
+			document.getElementById('db-t-total').textContent = tdata.today ? dbFmt(r.total || 0) : '—';
+			document.getElementById('db-t-rx').textContent = tdata.today ? dbFmt(r.rx || 0) : '—';
+			document.getElementById('db-t-tx').textContent = tdata.today ? dbFmt(r.tx || 0) : '—';
 			document.getElementById('db-t-days').textContent = isMonth ? ((r.days || 0) + ' 天') : '今日';
 
-			var cats = r.cats || [], maxC = 1;
+			var cats = (r.cats || []).slice(), maxC = 1;
+            var missing = (r.total || 0) - cats.reduce(function(n,x){return n+x.bytes;},0);
+            if (missing > 0) cats.push({cat:'未归属',bytes:missing});
+            cats.sort(function(a,b){return b.bytes-a.bytes;});
+            var note = document.getElementById('db-coverage');
+            note.textContent = !tdata.today ? '未能读取流量数据' :
+                (tdata.stale ? '刷新失败，显示上次数据。' : '') + '总量以 WAN 网口为准。分类和网站为估算，未归属包括短连接、代理、异常计数和历史缺口。' +
+                (tdata.sample && tdata.sample.time ? ' 采样时间 ' + new Date(tdata.sample.time * 1000).toLocaleTimeString() : '');
 			cats.forEach(function(c) { maxC = Math.max(maxC, c.bytes || 0); });
 			var cl = document.getElementById('db-tcats');
 			cl.innerHTML = '';
-			if (!cats.length) cl.appendChild(E('em', {}, ['暂无数据（统计服务刚启动）']));
+			if (!cats.length) cl.appendChild(E('em', {}, ['暂无可归属数据']));
 			cats.slice(0, 12).forEach(function(c) {
 				cl.appendChild(E('div', { 'class': 'db-row' }, [
 					E('span', { 'class': 'nm' }, [dbCatName(c.cat)]),
@@ -467,7 +479,7 @@ return view.extend({
 			if (!sites.length) sl.appendChild(E('em', {}, ['暂无数据']));
 			var aggT = dbAggSites(sites);
 			var maxTs = aggT.length ? aggT[0].bytes : 1;
-			aggT.slice(0, 20).forEach(function(it) { sl.appendChild(dbSiteRowAgg(it, maxTs)); });
+			aggT.slice(0, 10).forEach(function(it) { sl.appendChild(dbSiteRowAgg(it, maxTs)); });
 
 			var hasDays = (tdata.days || []).length > 0;
 			var n30 = document.getElementById('db-30note');
@@ -518,7 +530,7 @@ return view.extend({
 			if (sum.n === 0) {
 				el.innerHTML = '<div style="padding:16px 6px;font-size:12.5px;opacity:.6">本月暂无流量记录</div>';
 				if (sumEl0) sumEl0.textContent = '暂无数据';
-				if (detEl0) detEl0.innerHTML = '今天 <b>' + today + '</b> · ' + y + '年' + mo + '月暂无流量记录';
+				if (detEl0) detEl0.innerHTML = '' + y + '年' + mo + '月暂无流量记录';
 				return;
 			}
 			var html = '';
@@ -617,7 +629,7 @@ return view.extend({
 		};
 
 		setTimeout(function() { paint(); self.paintTraffic(tr); }, 100);
-		window.addEventListener('resize', function() { drawChart(); drawDays(tr.days || []); });
+		window.addEventListener('resize', function() { drawChart(); drawDays((tr.days || []).slice(-30)); });
 
 
 		poll.add(function() {
@@ -625,7 +637,7 @@ return view.extend({
 				api.fetch('/cgi-bin/rstatus?t=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
 				api.fetch('/cgi-bin/appfilter?action=state', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; }),
 				api.fetch('/cgi-bin/traffic?action=summary', { cache: 'no-store' }).then(function(r) { return r.json(); }).catch(function() { return null; })
-			]).then(function(res) { if (res[0]) d = res[0]; if (res[1]) af = res[1]; if (res[2]) tr = res[2]; paint(); self.paintTraffic(tr); });
+			]).then(function(res) { if (res[0]) d = res[0]; if (res[1]) af = res[1]; if (res[2]) tr = res[2]; else tr.stale = true; paint(); self.paintTraffic(tr); });
 		}, 10);
 
 		return root;

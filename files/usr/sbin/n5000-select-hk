@@ -12,6 +12,7 @@ case "$mode" in auto|--test) ;; *) exit 2 ;; esac
 get() { uci -q get "passwall.$1"; }
 log() { logger -t n5000-speed "$*"; echo "$*"; }
 ready() {
+    [ "$(uci -q get openclash.config.enable)" != 1 ] &&
     [ "$(get '@global[0].enabled')" = 1 ] &&
     [ "$(get '@global[0].node')" = myshunt ] &&
     [ "$(get myshunt.protocol)" = _shunt ] &&
