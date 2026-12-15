@@ -39,11 +39,11 @@ gen_summary() {
 		exit 0
 	fi
 	BODY=$(jq -s --arg day "$TODAY" --arg month "$MONTH" '
-		reduce .[] as $m ({rx:0,tx:0,days:{}};
+		(reduce .[] as $m ({rx:0,tx:0,days:{}};
 			.rx += ($m.rx // 0) |
 			.tx += ($m.tx // 0) |
 			.days = (.days + ($m.days // {}))
-		) as $all |
+		)) as $all |
 		($all.days[$day] // {rx:0,tx:0,cats:{},sites:{}}) as $t |
 		([$all.days | to_entries[] | select(.key | startswith($month)) | .value] |
 			{ rx: (map(.rx)|add // 0), tx: (map(.tx)|add // 0),
